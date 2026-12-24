@@ -1,5 +1,5 @@
-// Checks the rules of Sticks & Statues without a browser, then lets a bot play whole matches. Run: node test/sticks-rules.js
-const assert = require('assert'), dir = '../sticks-and-statues/'; require(dir + 'data.js'); require(dir + 'sim.js');
+// Checks the rules of Sticks & Statues without a browser, then lets a bot play whole matches. Run: node sticks-and-statues/test/rules.js
+const assert = require('assert'), dir = '../'; require(dir + 'data.js'); require(dir + 'sim.js');
 const { UNITS, HIRE, UPS, UPMAX, INKS, SPELLS, DIFFS, LEVELS, RULES, RIVALS, CARDS, Battle, Brain, setup, duel, endless } = globalThis.SS;
 let n = 0; const ok = (what, f) => { try { f(); } catch (e) { console.log('FAIL', what); throw e; } n++; console.log('ok  ', what); };
 

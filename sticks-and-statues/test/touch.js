@@ -1,6 +1,6 @@
-// Plays Sticks & Statues with real touches in a real browser. Run: node test/sticks.js [screenshot folder]
+// Plays Sticks & Statues with real touches in a real browser. Run: node sticks-and-statues/test/touch.js [screenshot folder]
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
-const shots = process.argv[2], url = 'file://' + path.resolve(__dirname, '../sticks-and-statues/index.html'), KEY = 'sticks-and-statues-v1';
+const shots = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index.html'), KEY = 'sticks-and-statues-v1';
 const ALL = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['p' + (i + 1), 1]));
 
 (async () => {
