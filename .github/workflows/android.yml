@@ -1,7 +1,7 @@
 name: Android app
 on:
   push:
-    paths: [index.html, 'android/**', 'test/android.js', '.github/workflows/android.yml']
+    paths: [dramatic-phone/index.html, 'dramatic-phone/android/**', dramatic-phone/test/android.js, .github/workflows/android.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,13 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
       - name: Build
-        working-directory: android
+        working-directory: dramatic-phone/android
         env: { VERSION_CODE: '${{ github.run_number }}' }
         run: gradle assembleRelease assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: DramaticPhone-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: dramatic-phone/android/app/build/outputs/apk/release/app-release.apk
       - name: Allow the emulator to use KVM
         run: sudo chmod 666 /dev/kvm
       - name: Drop it on an emulator
@@ -34,7 +34,8 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
+          working-directory: dramatic-phone
           script: node test/android.js
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screenshots, path: 'shot-*.png', if-no-files-found: ignore }
+        with: { name: screenshots, path: 'dramatic-phone/shot-*.png', if-no-files-found: ignore }

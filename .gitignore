@@ -1,0 +1,5 @@
+# Emulator test screenshots
+shot-*.png
+
+node_modules/
+.DS_Store
