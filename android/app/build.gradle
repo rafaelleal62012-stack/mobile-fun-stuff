@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' version '8.11.1' }
+
+// The game itself lives in ../../index.html and is copied in on every build.
+def web = layout.buildDirectory.dir('generated/web')
+def copyGame = tasks.register('copyGame', Copy) {
+    from rootProject.file('../index.html')
+    into web
+}
+
+android {
+    namespace 'com.dramaticphone.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.dramaticphone.app'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName '1.0'
+    }
+    sourceSets.main.assets.srcDir web
+    signingConfigs {
+        // A throwaway key kept in the repo so new builds install over old ones.
+        // Make a private one before publishing to the Play Store.
+        toy {
+            storeFile file('toy.keystore')
+            storePassword 'dramatic'
+            keyAlias 'toy'
+            keyPassword 'dramatic'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.toy }
+        release { signingConfig signingConfigs.toy }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+preBuild.dependsOn copyGame

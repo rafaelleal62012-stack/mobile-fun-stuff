@@ -9,3 +9,9 @@ It is one file, `index.html`, with no build step. Open it on a phone over **http
 - Lines are in `LINES`, `WORLD` and `IDLE`; faces and poses are in `POSE`.
 - Test: `node test/smoke.js` (needs Playwright). Add a folder name to save screenshots.
 - If you drop it, drop it on a bed.
+
+## Android app
+
+`android/` wraps the same `index.html` in a small full-screen app that works offline. Every push builds an APK: open the latest "Android app" run under Actions and download `DramaticPhone-apk`. To build it yourself: `cd android && gradle assembleRelease` (needs the Android SDK).
+
+The signing key in the repo is a throwaway so that updates install over each other. Make a private key before putting this on the Play Store.
