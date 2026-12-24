@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dramatic Phone</title>
+<meta name="claude:search" content="A toy where your phone is an over-the-top stage actor. Drop, shake, spin, tip over, poke or ignore it and it screams, gets dizzy, throws up its apps, sulks and dies theatrically. Red velvet curtains, a spotlight and a teal phone in a ruff. Also: virtual pet, prank app, screaming phone, motion sensor toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5a0a1c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--velvet:#a3142f;--deep:#5a0a1c;--dark:#2a0511;--butter:#ffe39a;--teal:#12a19a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--dark);color:#fff4d6;font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+#stage{position:fixed;inset:0;overflow:hidden}
+#set{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#actor{position:absolute;z-index:1;left:50%;bottom:15%;height:min(54%,132vw);aspect-ratio:320/440;transform:translateX(-50%);overflow:visible;touch-action:none;cursor:grab;outline-offset:-10px}
+#actor:active{cursor:grabbing}
+#line{position:absolute;z-index:0;left:max(16px,11vw);right:max(16px,11vw);top:calc(env(safe-area-inset-top,0px) + 13%);height:17%;display:flex;align-items:center;justify-content:center;margin:0;text-align:center;font:400 clamp(24px,6.6vw,42px)/1.1 "Abril Fatface",Georgia,serif;text-wrap:balance;pointer-events:none}
+.pop{animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.8) rotate(-2deg)}}
+.drape{position:absolute;z-index:2;top:0;bottom:0;width:52%;transition:transform 1.3s cubic-bezier(.6,0,.2,1);pointer-events:none;background:repeating-linear-gradient(90deg,#6d0c22 0,#b81a38 22px,#8d1029 40px,#6d0c22 56px);box-shadow:0 0 40px #0009}
+.drape::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(90deg,#d99a2b 0 5px,#f6c95d 5px 10px)}
+#dl{left:0;transform:translateX(-46%)}#dr{right:0;transform:translateX(46%)}
+.open #dl{transform:translateX(-86%)}.open #dr{transform:translateX(86%)}
+#valance{position:absolute;z-index:4;top:0;left:0;width:100%;height:calc(env(safe-area-inset-top,0px) + 11%);pointer-events:none}
+#intro{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 13vh) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#intro h1{margin:0;font:400 clamp(44px,14vw,84px)/.95 "Abril Fatface",Georgia,serif;text-shadow:0 4px 0 var(--dark)}
+#intro p{margin:12px auto 0;max-width:30ch;font-size:18px;font-weight:700;text-wrap:balance}
+#go{min-height:60px;padding:12px 30px;border-radius:12px;background:var(--butter);color:var(--dark);font:400 24px/1.1 "Abril Fatface",Georgia,serif;box-shadow:0 5px 0 #c08a26}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #c08a26}
+.open #intro{display:none}
+#foot{position:absolute;z-index:3;left:0;right:0;bottom:0;min-height:10%;display:flex;flex-direction:column;justify-content:center;padding:9px 14px calc(env(safe-area-inset-bottom,0px) + 9px);background:var(--dark);border-top:5px solid #d99a2b;text-align:center;font-size:15px;line-height:1.3;pointer-events:none}
+#foot div{font-weight:700;color:var(--butter)}
+#mute{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:#2a0511d9;font-weight:700;font-size:15px}
+#stage:not(.open) :is(#line,#foot,#mute){visibility:hidden}
+@media(max-height:560px){#line{top:12%;font-size:22px;right:52%;left:12vw;height:50%}#set{transform:translateX(18%)}#actor{left:68%;height:62%;bottom:21%}#intro{padding-top:14vh}#intro h1{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.drape{transition:none}.pop{animation:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <svg id="set" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <defs>
+      <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#2a0511"/><stop offset="1" stop-color="#7c1029"/></linearGradient>
+      <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#ffe39a" stop-opacity=".5"/><stop offset="1" stop-color="#ffe39a" stop-opacity=".1"/></linearGradient>
+      <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#8a4a22"/><stop offset="1" stop-color="#3b1a10"/></linearGradient>
+    </defs>
+    <path d="M-900-900h2200v1600h-2200z" fill="url(#wall)"/>
+    <path d="M-900 640h2200v400h-2200z" fill="url(#wood)"/>
+    <path d="M200 640v160M120 640L70 800M280 640l50 160M40 640l-90 160M360 640l90 160M-40 640l-170 160M440 640l170 160" stroke="#2f130b" stroke-width="2"/>
+    <path d="M160-60h80l130 745H30z" fill="url(#beam)"/>
+    <ellipse cx="200" cy="690" rx="172" ry="34" fill="#ffd98a"/>
+  </svg>
+
+  <svg id="actor" viewBox="0 0 320 440" role="button" tabindex="0" aria-label="The phone, an actor. Tap to poke, drag to pick up.">
+    <defs>
+      <linearGradient id="skin" x2="1" y2="1"><stop stop-color="#2cc4b8"/><stop offset="1" stop-color="#0c7f80"/></linearGradient>
+      <clipPath id="mclip"><path id="mclipp"/></clipPath>
+      <clipPath id="scr"><rect x="84" y="82" width="152" height="244" rx="20"/></clipPath>
+    </defs>
+    <ellipse id="shadow" cx="160" cy="424" rx="88" ry="11" fill="#7c4a1c" opacity=".7"/>
+    <g id="body">
+      <path d="M132 340v66M188 340v66" stroke="#0a5f63" stroke-width="13" stroke-linecap="round"/>
+      <path d="M140 402q0-9-14-9-22 3-24 18 0 6 8 6h30zM180 402q0-9 14-9 22 3 24 18 0 6-8 6h-30z" fill="#2a0511"/>
+      <path id="armL" fill="none" stroke="#0c7f80" stroke-width="13" stroke-linecap="round"/>
+      <rect x="70" y="60" width="180" height="290" rx="32" fill="url(#skin)"/>
+      <path d="M250 100v218a32 32 0 0 1-32 32H102q-20 0-29-20 12 8 29 8h100q34 0 34-34V82q0-10-4-18 18 10 18 36z" fill="#075b60" opacity=".55"/>
+      <path d="M84 88q4-16 22-18h90" stroke="#9af0e4" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+      <rect x="84" y="82" width="152" height="244" rx="20" fill="#fff0c2"/>
+      <g clip-path="url(#scr)">
+        <rect id="tint" x="84" y="82" width="152" height="244" fill="#7ccf5a" opacity="0"/>
+        <ellipse cx="106" cy="212" rx="13" ry="8" fill="#ff8a7a" opacity=".55"/><ellipse cx="214" cy="212" rx="13" ry="8" fill="#ff8a7a" opacity=".55"/>
+      </g>
+      <g id="eyes"></g>
+      <g id="mouth" transform="translate(160 236)"><path id="mp" fill="#4a0a1c" stroke="#2a0511" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><g clip-path="url(#mclip)"><ellipse id="tongue" rx="24" ry="16" fill="#ff6f78"/></g></g>
+      <g id="tears" fill="#4db8f0" opacity="0"><path d="M112 200q-10 18 0 24 12-4 0-24zM208 214q-10 18 0 24 12-4 0-24z"/></g>
+      <g id="patch" opacity="0"><path d="M206 84l-10 20 14 8-12 24" fill="none" stroke="#2a0511" stroke-width="3"/><g transform="rotate(-24 112 104)"><rect x="88" y="96" width="48" height="16" rx="8" fill="#f2b48c"/><rect x="104" y="96" width="16" height="16" fill="#dd9068"/></g></g>
+      <g id="ruff"></g>
+      <path id="armR" fill="none" stroke="#2cc4b8" stroke-width="13" stroke-linecap="round"/>
+      <g id="hands" fill="#fff" stroke="#2a0511" stroke-width="3"><circle id="hL" r="13"/><circle id="hR" r="13"/></g>
+      <g id="lily" opacity="0"><path d="M0 0q8-26 0-52" stroke="#3b8f3d" stroke-width="4" fill="none"/><path d="M0-50q-22-6-20-28 14 2 20 14 6-12 20-14 2 22-20 28z" fill="#fff" stroke="#2a0511" stroke-width="2"/></g>
+    </g>
+    <g id="bits"></g>
+  </svg>
+
+  <div class="drape" id="dl"></div><div class="drape" id="dr"></div>
+  <svg id="valance" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h400v50q-40 40-80 0-40 40-80 0-40 40-80 0-40 40-80 0-40 40-80 0z" fill="#8d1029"/><path d="M0 50q40 40 80 0 40 40 80 0 40 40 80 0 40 40 80 0 40 40 80 0" fill="none" stroke="#f6c95d" stroke-width="5"/></svg>
+
+  <p id="line" role="status" aria-live="polite"></p>
+  <div id="foot"><div id="tally"></div><span id="hint"></span></div>
+  <button id="mute" aria-pressed="false">Sound on</button>
+
+  <section id="intro">
+    <div><h1>Dramatic Phone</h1><p>Your phone has feelings. Too many of them.</p></div>
+    <div><button id="go">Raise the curtain</button><p>Sound up. If you drop it, drop it on a bed.</p></div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id), stage=$('stage'), actor=$('actor'), body=$('body');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rnd=(a,b)=>a+Math.random()*(b-a), now=()=>performance.now();
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- Script: what it says ---------- */
+const LINES={
+  hello:['At last. An audience.','You may applaud now.','I was born for this role.'],
+  pickup:['Oh, NOW you want me.','Unhand me! No, wait. Stay.','Warm hands. I had forgotten.'],
+  fall:['AAAAAAAAAAH!','TELL MY CHARGER I LOVED HER!','NOT LIKE THIS!'],
+  impact:['I can see the light. It is the flashlight.','My screen! My beautiful screen!','Was I even in a case?!','Call a doctor. Use another phone.'],
+  caught:['My whole camera roll flashed before my eyes.','You caught me. You also dropped me.','We will discuss this with my lawyer.'],
+  shake:['I am NOT a maraca!','Stop! My icons are loose!','There is no undo for this!'],
+  sick:['There goes the calculator.','I just lost my lunch. And my calendar.','That was an app I needed.'],
+  dizzy:['Which way is the front camera?','I see two of you. Both are cruel.','North has been cancelled.'],
+  upside:['All my pixels are rushing to my head!','My battery is draining into my ears!','Is this what bats endure?'],
+  dark:['WHO TURNED OFF THE SUN?!'],
+  poke:['Ow.','Excuse me?','That is my FACE.','Do you poke all your friends?','I bruise like a peach!','Security! SECURITY!'],
+  eye:['MY EYE!','I needed that one!','You monster. I was using that.'],
+  grab:['Put me down this instant!','I am afraid of heights!','Where are you taking me?'],
+  settle:['Thank you. I am still furious.','Gently. I am a rental.'],
+};
+const IDLE=[[7,'sigh','*sigh*'],[14,'sad','No, no. Take your time.'],[22,'sad','I had a dream once. You were in it. You ignored me there too.'],[31,'swoon','Is that you, Grandpa Nokia?'],[38,'dead','Goodbye, cruel lock screen.']];
+const bag={};
+const pick=k=>{if(!bag[k]?.length)bag[k]=k==='poke'?[...LINES[k]].reverse():[...LINES[k]].sort(()=>Math.random()-.5);return bag[k].pop()};
+
+/* ---------- Poses. brow tilt/height, eye open, pupil, mouth width/open/curve, hands, rotation ---------- */
+const BASE={bt:0,bh:0,eo:1,ps:1,mw:26,mo:4,mc:9,lx:44,ly:262,rx:276,ry:262,rot:0,tr:0,tint:0,tear:0,lily:0};
+const POSE={
+  idle:{},
+  proud:{bt:-4,bh:-6,mw:32,mo:14,mc:12,lx:20,ly:150,rx:300,ry:150},
+  scream:{bt:14,bh:-18,eo:1.45,ps:.45,mw:34,mo:46,mc:-4,lx:24,ly:62,rx:296,ry:62},
+  hurt:{bt:16,bh:-2,eo:.35,mw:30,mo:16,mc:-14,lx:92,ly:100,rx:228,ry:100,tear:1},
+  angry:{bt:-18,bh:10,eo:.75,ps:.7,mw:28,mo:8,mc:-12,lx:62,ly:300,rx:258,ry:300,tint:.45,tr:1},
+  shaken:{bt:-14,bh:-6,eo:1.3,ps:.5,mw:36,mo:26,mc:-8,lx:18,ly:110,rx:302,ry:110},
+  sick:{bt:12,bh:-4,eo:.6,ps:.6,mw:26,mo:38,mc:-6,lx:104,ly:300,rx:216,ry:300,tint:.6},
+  dizzy:{bt:8,bh:-8,eo:1.2,mw:24,mo:12,mc:-3,lx:22,ly:200,rx:298,ry:180,tint:.2},
+  upside:{bt:10,bh:-10,eo:1.35,ps:.6,mw:22,mo:18,mc:-6,lx:76,ly:200,rx:244,ry:200,tint:.7,tr:1},
+  sigh:{bt:8,bh:2,eo:.55,mw:14,mo:12,mc:-4,lx:50,ly:310,rx:270,ry:310},
+  sad:{bt:14,bh:-6,eo:.8,ps:1.25,mw:24,mo:3,mc:-13,lx:128,ly:300,rx:192,ry:300,tear:1},
+  swoon:{bt:16,bh:-12,eo:.3,mw:22,mo:20,mc:-8,lx:30,ly:290,rx:196,ry:96,rot:-13},
+  dead:{bt:6,bh:-4,eo:0,mw:22,mo:4,mc:-5,lx:128,ly:290,rx:190,ry:290,rot:-90,lily:1},
+  smug:{bt:-8,bh:-2,eo:.6,mw:26,mo:4,mc:11,lx:70,ly:290,rx:250,ry:290},
+};
+
+/* ---------- Draw the fixed parts ---------- */
+$('eyes').innerHTML=[128,192].map((x,i)=>`<g transform="translate(${x} 170)"><g class="open"><ellipse class="w" rx="22" ry="25" fill="#fff" stroke="#2a0511" stroke-width="4"/><g class="p"><circle r="10" fill="#2a0511"/><circle cx="-3" cy="-4" r="3.4" fill="#fff"/></g></g><path class="shut" d="M-20 0q20 13 40 0" fill="none" stroke="#2a0511" stroke-width="5" stroke-linecap="round"/><path class="spi" d="M0 0q5-6 8 1t-8 10-15-9 13-19 23 14-20 23" fill="none" stroke="#2a0511" stroke-width="4" stroke-linecap="round"/><path class="b" d="M-20-34q20-8 40 0" fill="none" stroke="#2a0511" stroke-width="8" stroke-linecap="round"/></g>`).join('');
+$('ruff').innerHTML=Array.from({length:9},(_,i)=>{const x=68+i*23,y=330+Math.sin((i/8)*Math.PI)*14;return `<path d="M${x-15} ${y-8}q15-16 30 0l-5 30q-10 9-20 0z" fill="${i%2?'#fff':'#f3e3c0'}" stroke="#2a0511" stroke-width="2.5"/>`}).join('');
+const E=[...$('eyes').children].map(g=>({open:g.querySelector('.open'),w:g.querySelector('.w'),p:g.querySelector('.p'),shut:g.querySelector('.shut'),spi:g.querySelector('.spi'),b:g.querySelector('.b')}));
+
+/* ---------- Voice: a buzzy throat through two vowel filters ---------- */
+let ac,out,muted=false,screamNode=null;
+function wakeAudio(){
+  try{
+    if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=muted?0:.8;const c=ac.createDynamicsCompressor();out.connect(c).connect(ac.destination)}
+    if(ac.state!=='running')ac.resume()?.catch(()=>{});
+  }catch(e){ac=null}
+}
+const VOW={a:[850,1300],e:[500,1900],o:[480,850],u:[340,700],i:[320,2300]};
+function voice({f=[220,220],d=.3,v='a',vib=0,g=.5,at=0}){
+  if(!ac)return null;
+  const t=ac.currentTime+at,o=ac.createOscillator(),env=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(f[0],t);
+  f.slice(1).forEach((x,i)=>o.frequency.linearRampToValueAtTime(x,t+d*(i+1)/(f.length-1)));
+  if(vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=9;lg.gain.value=vib;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+d+.1)}
+  VOW[v].forEach((hz,i)=>{const b=ac.createBiquadFilter(),bg=ac.createGain();b.type='bandpass';b.frequency.value=hz;b.Q.value=5;bg.gain.value=i?1.2:2;o.connect(b).connect(bg).connect(env)});
+  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(g,t+.02);env.gain.setValueAtTime(g,t+d*.7);env.gain.linearRampToValueAtTime(.0001,t+d);
+  env.connect(out);o.start(t);o.stop(t+d+.02);return{o,env};
+}
+function noise(d,hz,g,at=0){
+  if(!ac)return;const t=ac.currentTime+at,n=ac.createBufferSource(),b=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),c=b.getChannelData(0);
+  for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);
+  const f=ac.createBiquadFilter(),k=ac.createGain();f.type='lowpass';f.frequency.value=hz;k.gain.value=g;n.buffer=b;n.connect(f).connect(k).connect(out);n.start(t);
+}
+/* It mumbles every line in gibberish, one blip per syllable or so. */
+function babble(text,mood=1,at=0){
+  const n=clamp(Math.round(text.length/4),1,14);
+  for(let i=0;i<n;i++){const f=210*mood*rnd(.85,1.25);voice({f:[f,f*(i===n-1?.7:rnd(.9,1.15))],d:.095,v:'aeoui'[Math.random()*5|0],g:.35,at:at+i*.105})}
+}
+function stopScream(){if(!screamNode||!ac)return;const{o,env}=screamNode,t=ac.currentTime;env.gain.cancelScheduledValues(t);env.gain.setTargetAtTime(.0001,t,.02);try{o.stop(t+.15)}catch(e){}screamNode=null}
+const SOUND={
+  scream(){stopScream();screamNode=voice({f:[420,760,900,980],d:3,v:'a',vib:35,g:.9})},
+  impact(){noise(.25,300,2.2);voice({f:[500,260],d:.22,v:'a',g:.8,at:.05});voice({f:[240,190,150],d:.7,v:'u',vib:8,at:.35})},
+  shake(){voice({f:[300,380,290,390,300],d:.7,v:'a',vib:45,g:.7})},
+  sick(){voice({f:[190,120,230,100],d:.8,v:'o',vib:30,g:.8});noise(.6,900,.7,.5)},
+  dizzy(){voice({f:[260,420,240,400,220,330,180],d:1.7,v:'o',vib:12})},
+  ow(){voice({f:[380,520,300],d:.2,v:'a',g:.7})},
+  eye(){voice({f:[500,800,420],d:.55,v:'i',vib:25,g:.8})},
+  gasp(){noise(.35,2600,.5);voice({f:[330,480],d:.18,v:'a',at:.3})},
+  sigh(){noise(.9,1100,.35);voice({f:[250,130],d:.9,v:'u',g:.35})},
+  sob(){for(let i=0;i<4;i++)voice({f:[320-i*20,240-i*20],d:.18,v:'u',vib:14,at:i*.26})},
+  die(){voice({f:[300,340,250,120],d:1.6,v:'a',vib:18});noise(.3,250,1.8,1.7)},
+  phew(){noise(.5,1700,.5)},
+};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
+
+/* ---------- Memory: it holds grudges ---------- */
+const KEY='dramatic-phone',count={drops:0,shakes:0,spins:0,pokes:0};
+let visits=0;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in count)count[k]=+s[k]||0;visits=+s.visits||0}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...count,visits}))}catch(e){}};
+function tally(k){if(k){count[k]++;save()}$('tally').textContent='Grudges: '+Object.entries(count).map(([k,n])=>`${n} ${n===1?k.slice(0,-1):k}`).join(', ')}
+
+/* ---------- Acting ---------- */
+let mood='idle',until=0,rank=0,lastEvent=now(),idleStep=0,live=false,flags={};
+function say(t){const l=$('line');l.textContent=t;l.classList.remove('pop');void l.offsetWidth;l.classList.add('pop')}
+/* rank: a scream may interrupt a sulk, but not the other way round */
+function act(pose,{line,ms=2600,r=1,sound,talk=0,keepIdle}={}){
+  if(!live||(now()<until&&r<rank))return false;
+  mood=pose;until=now()+ms;rank=r;
+  if(!keepIdle){lastEvent=now();idleStep=0}
+  if(line){say(line);if(talk)babble(line,talk,sound?.length||0)}
+  if(sound){if(sound!=='scream')stopScream();SOUND[sound]()}
+  return true;
+}
+let bruised=0,shutEye=-1,shutUntil=0,quake=0;
+const React={
+  fall(){if(act('scream',{line:pick('fall'),ms:4000,r:9,sound:'scream'}))buzz(400)},
+  impact(){rank=0;tally('drops');bruised=now()+12000;quake=1;buzz([120,60,220]);act('hurt',{line:pick('impact'),ms:3800,r:8,sound:'impact'})},
+  caught(){rank=0;act('shaken',{line:pick('caught'),ms:3200,r:7,sound:'phew'})},
+  shake(){if(act('shaken',{line:pick('shake'),ms:1700,r:4,sound:'shake'})){tally('shakes');buzz(80)}},
+  sick(){if(act('sick',{line:pick('sick'),ms:3400,r:5,sound:'sick'})){hurl();buzz([60,40,60,40,200])}},
+  dizzy(){if(act('dizzy',{line:pick('dizzy'),ms:3600,r:4,sound:'dizzy'}))tally('spins')},
+  poke(){const l=pick('poke');if(act(count.pokes%6>2?'angry':'shaken',{line:l,ms:1700,r:2,sound:'ow'})){tally('pokes');buzz(25)}},
+  eye(i){if(act('hurt',{line:pick('eye'),ms:2200,r:3,sound:'eye'})){shutEye=i;shutUntil=now()+2200;tally('pokes');buzz(60)}},
+  pickup(){act('shaken',{line:pick('pickup'),ms:2400,r:2,sound:'gasp'})},
+};
+function hurl(){for(let i=0;i<14;i++)setTimeout(()=>{
+  const s=rnd(16,26),el=document.createElementNS(NS,'g');
+  el.innerHTML=`<rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.26}" fill="${['#e8402f','#ffb52e','#2f7de0','#fff','#8f4bd0','#39a84a'][i%6]}" stroke="#2a0511" stroke-width="2.5"/>${['<path d="M-5 0h10M0-5v10"','<circle r="4.5"','<path d="M-5 3l5-7 5 7z"'][i%3]} fill="none" stroke="#2a0511" stroke-width="2.5"/>`;
+  $('bits').append(el);bits.push({el,x:160,y:240,vx:rnd(-190,190),vy:rnd(-330,-90),a:0,va:rnd(-400,400),floor:rnd(395,440),die:now()+rnd(2600,4200)});
+},350+i*55)}
+const bits=[];
+
+/* ---------- Motion sensors ---------- */
+const iosSign=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'?-1:1; // iOS reports gravity with the opposite sign
+let sensors=false,lp=null,lastT=0,lowG=0,falling=0,landing=0,peak=0,shakeE=0,quiet=0,ang=[0,0,0],gx=0,gy=0,upFor=0,darkFor=0,darkAt=0,rest=false;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null||a.z==null)return;
+  if(!sensors){sensors=true;hint()}
+  if(!live||document.hidden)return;
+  const t=now(),dt=clamp((t-lastT)/1000,.001,.1);lastT=t;
+  const x=a.x*iosSign,y=a.y*iosSign,z=a.z*iosSign,m=Math.hypot(x,y,z);
+  if(!lp)lp=[x,y,z];
+  const k=1-Math.exp(-dt/.35);lp=[lp[0]+(x-lp[0])*k,lp[1]+(y-lp[1])*k,lp[2]+(z-lp[2])*k];
+  const lin=Math.hypot(x-lp[0],y-lp[1],z-lp[2]);
+  gx=clamp(-lp[0]/9.8,-1,1);gy=clamp(lp[1]/9.8,-1,1);
+
+  // Free fall: the phone feels almost no gravity
+  if(m<3.5)lowG+=dt;else lowG=0;
+  if(!falling&&!landing&&lowG>.09){falling=t;React.fall()}
+  if(falling&&m>7){landing=t;falling=0;peak=m}
+  if(landing){peak=Math.max(peak,m);if(peak>24){landing=0;settle(t);React.impact()}else if(t-landing>260){landing=0;settle(t);React.caught()}return}
+  if(falling||t<deaf)return;
+
+  // Shaking fills a tank that slowly drains
+  shakeE=clamp(shakeE+(Math.max(0,lin-8)-1.3)*dt,0,14);
+  if(shakeE>9){shakeE=0;React.sick()}else if(shakeE>2.4&&!flags.shook){flags.shook=true;React.shake()}else if(shakeE<.6)flags.shook=false;
+
+  // Spinning: turn about any one axis, about a turn and a half
+  const r=e.rotationRate;if(r)spin([r.alpha||0,r.beta||0,r.gamma||0],dt);
+
+  upFor=gy<-.72?upFor+dt:0;
+  if(upFor>.7&&act('upside',{line:flags.up?null:pick('upside'),ms:500,r:3,sound:flags.up?null:'eye'}))flags.up=true;
+  if(!upFor)flags.up=false;
+
+  darkFor=lp[2]<-8.3?darkFor+dt:0;
+  if(darkFor>.8&&!darkAt){darkAt=t;act('scream',{line:pick('dark'),ms:900,r:3,sound:'sob'})}
+  if(darkAt&&lp[2]>-4){const s=Math.max(1,Math.round((t-darkAt)/1000));darkAt=0;rank=0;act('sad',{line:`I was in the dark for ${s} second${s>1?'s':''}. I have changed.`,ms:3600,r:3,talk:1.1})}
+
+  // Lying still, then lifted
+  if(lin<.6)quiet+=dt;else{if(rest&&lin>1.6){rest=false;React.pickup()}if(lin>1)quiet=0}
+  if(quiet>3&&Math.abs(lp[2])>8.3)rest=true;
+}
+let deaf=0;
+function settle(t){deaf=t+1200;shakeE=0;ang=[0,0,0];lowG=0;rest=false;quiet=0}
+function spin(v,dt){
+  for(let i=0;i<v.length;i++)ang[i]=(ang[i]+v[i]*dt)*Math.exp(-dt/1.6);
+  if(ang.some(q=>Math.abs(q)>420)){ang=[0,0,0];React.dizzy()}
+}
+
+/* ---------- Hands-on: poke, carry, fling. Works with no sensors at all ---------- */
+let pos={x:0,y:0,vx:0,vy:0},grab=null,sway=0,airborne=false,dropFrom=0;
+const unit=()=>440/actor.clientHeight; // screen px to drawing units
+actor.addEventListener('pointerdown',e=>{
+  if(!live)return;wakeAudio();e.preventDefault();actor.setPointerCapture(e.pointerId);
+  grab={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:now(),ox:pos.x,oy:pos.y,moved:false,dir:null,target:e.target.closest('#eyes>g')};
+});
+actor.addEventListener('pointermove',e=>{
+  if(!grab||e.pointerId!==grab.id)return;
+  const dx=e.clientX-grab.x,dy=e.clientY-grab.y,t=now(),dt=clamp((t-grab.t)/1000,.004,.1);
+  if(!grab.moved&&Math.hypot(dx,dy)>12){grab.moved=true;airborne=false;pos.vx=pos.vy=0;stopScream();if(mood==='scream')rank=0;act('shaken',{line:pick('grab'),ms:2200,r:2,sound:'gasp'})}
+  if(grab.moved){
+    const u=unit();pos.x=grab.ox+dx*u;pos.y=Math.min(0,grab.oy+dy*u);
+    const vx=(e.clientX-grab.lx)*u/dt,vy=(e.clientY-grab.ly)*u/dt,sp=Math.hypot(vx,vy);
+    sway=clamp(sway+vx*.004,-40,40);lastEvent=t;
+    if(sp>250){
+      const h=Math.atan2(vy,vx)*57.3;
+      if(grab.dir!=null){
+        const d=((h-grab.dir+540)%360)-180;
+        if(Math.abs(d)>120){shakeE=clamp(shakeE+1.1,0,14);ang[0]=0;if(shakeE>9){shakeE=0;React.sick()}else if(shakeE>3.2&&!flags.shook){flags.shook=true;React.shake()}}
+        else{ang[0]+=d;if(Math.abs(ang[0])>620){ang[0]=0;React.dizzy()}}
+      }
+      grab.dir=h;
+    }
+  }
+  grab.lx=e.clientX;grab.ly=e.clientY;grab.t=t;
+});
+function release(e){
+  if(!grab||e.pointerId!==grab.id)return;const g=grab;grab=null;
+  if(!g.moved){if(e.type==='pointerup'){if(g.target)React.eye([...$('eyes').children].indexOf(g.target));else React.poke()}return}
+  airborne=true;dropFrom=-pos.y;pos.vy=0;
+  if(dropFrom>70)React.fall();
+}
+actor.addEventListener('pointerup',release);actor.addEventListener('pointercancel',release);
+actor.addEventListener('keydown',e=>{if(live&&(e.key==='Enter'||e.key===' ')){e.preventDefault();wakeAudio();React.poke()}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- Every frame ---------- */
+const cur={...BASE};let prev=now(),blink=now()+2500;
+function frame(t0){
+  requestAnimationFrame(frame);
+  const t=now(),dt=clamp((t-prev)/1000,.001,.05);prev=t;
+  if(live&&t>until&&mood!=='dead'&&!grab?.moved&&!airborne){mood='idle';rank=0}
+  if(live&&!grab&&!airborne&&!darkAt&&!falling&&t>until&&idleStep<IDLE.length&&(t-lastEvent)/1000>IDLE[idleStep][0]){
+    const[,p,l]=IDLE[idleStep++];act(p,{line:l,ms:p==='dead'?1e9:p==='sigh'?2200:5500,r:0,keepIdle:true,sound:p==='sigh'?'sigh':p==='dead'?'die':null,talk:p==='sad'||p==='swoon'?.85:0});
+  }
+  if(!sensors)shakeE=Math.max(0,shakeE-1.3*dt),shakeE<.6&&(flags.shook=false);
+  const P={...BASE,...POSE[mood]},k=1-Math.exp(-dt*(mood==='dead'?5:14));
+  for(const q in cur)cur[q]+=(P[q]-cur[q])*k;
+
+  // Carrying and falling
+  if(airborne){
+    pos.vy+=2300*dt;pos.y+=pos.vy*dt;pos.x*=Math.exp(-dt*3);
+    if(pos.y>=0){pos.y=0;airborne=false;rank=0;stopScream();if(dropFrom>70)React.impact();else act('smug',{line:pick('settle'),ms:2200,r:2,sound:'phew'})}
+  }else if(!grab)pos.x*=Math.exp(-dt*5);
+  sway*=Math.exp(-dt*5);quake*=Math.exp(-dt*4);
+
+  const tt=t/1000,mv=calm?0:1;
+  const breathe=Math.sin(tt*2.2)*(mood==='dead'?0:1.6)*mv,jit=(mood==='scream'||mood==='shaken'||cur.tr>.5)?rnd(-2.5,2.5)*mv:0;
+  const wob=mood==='dizzy'?Math.sin(tt*5)*9*mv:Math.sin(tt*1.3)*1.4*mv;
+  const lie=Math.abs(cur.rot)/90;
+  body.setAttribute('transform',`translate(${pos.x+jit+lie*lie*142} ${pos.y+breathe-lie*lie*56+Math.sin(tt*70)*quake*8*mv}) rotate(${cur.rot+(mood==='dead'?0:wob)+sway} 160 410) translate(160 410) scale(${1-lie*.2}) translate(-160 -410)`);
+  const h=clamp(1+pos.y/500,.25,1);$('shadow').setAttribute('transform',`translate(${160+pos.x} 0) scale(${h*(1+lie*.9)} 1) translate(-160 0)`);
+
+  // Eyes
+  if(t>blink)blink=t+rnd(1800,5000);const bl=blink-t>4900||(blink-t<110)?.08:1;
+  const lx=sensors?gx*9:clamp(pos.x/12,-8,8)+Math.sin(tt*.7)*4*mv,ly=sensors?gy*7:(pos.y<-10?8:Math.cos(tt*.5)*2*mv);
+  const dz=mood==='dizzy';
+  E.forEach((e,i)=>{
+    const shut=i===shutEye&&t<shutUntil,o=shut?0:cur.eo*(mood==='idle'?bl:1),closed=o<.12;
+    e.open.style.display=closed||dz?'none':'';e.shut.style.display=closed&&!dz?'':'none';e.spi.style.display=dz?'':'none';
+    if(dz)e.spi.setAttribute('transform',`rotate(${tt*300*(calm?.1:1)*(i?-1:1)})`);
+    const ry=Math.max(2,25*o);e.w.setAttribute('ry',ry);
+    e.p.setAttribute('transform',`translate(${lx} ${clamp(ly,-ry*.5,ry*.5)}) scale(${cur.ps} ${Math.min(cur.ps,ry/12)})`);
+    e.b.setAttribute('transform',`translate(0 ${cur.bh}) rotate(${cur.bt*(i?1:-1)} 0 -36)`);
+  });
+
+  // Mouth: chatters while a line is fresh
+  const chat=mood==='sad'||mood==='swoon'?Math.abs(Math.sin(tt*14))*7*(until-t>3500?1:0):0;
+  const w=cur.mw,o=cur.mo+chat+(mood==='scream'?Math.sin(tt*40)*4*mv:0),c=cur.mc;
+  const d=`M${-w} ${-c/2}C${-w*.6} ${c-o*.9} ${w*.6} ${c-o*.9} ${w} ${-c/2}C${w*.7} ${c+o*1.1} ${-w*.7} ${c+o*1.1} ${-w} ${-c/2}Z`;
+  $('mp').setAttribute('d',d);$('mclipp').setAttribute('d',d);$('tongue').setAttribute('cy',c*.6+o*.75+4);$('tongue').setAttribute('opacity',o>11?1:0);
+
+  // Arms and props
+  const arm=(sx,hx,hy,s)=>`M${sx} 232Q${(sx+hx)/2+s*34} ${(232+hy)/2+16} ${hx} ${hy}`;
+  const wave=(mood==='scream'||grab?.moved)?Math.sin(tt*22)*14*mv:Math.sin(tt*2.2)*2*mv;
+  $('armL').setAttribute('d',arm(74,cur.lx,cur.ly+wave,-1));$('armR').setAttribute('d',arm(246,cur.rx,cur.ry-wave,1));
+  $('hL').setAttribute('cx',cur.lx);$('hL').setAttribute('cy',cur.ly+wave);$('hR').setAttribute('cx',cur.rx);$('hR').setAttribute('cy',cur.ry-wave);
+  $('tint').setAttribute('opacity',cur.tint);$('tint').setAttribute('fill',mood==='angry'||mood==='upside'?'#f0402f':'#7ccf5a');
+  $('tears').setAttribute('opacity',cur.tear);$('tears').setAttribute('transform',`translate(0 ${cur.tear*((tt*40)%26)*mv})`);
+  $('patch').setAttribute('opacity',t<bruised?1:0);
+  $('lily').setAttribute('opacity',cur.lily);$('lily').setAttribute('transform','translate(160 292)');
+
+  for(let i=bits.length;i--;){const b=bits[i];b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.va*dt;
+    if(b.y>b.floor){b.y=b.floor;b.vy*=-.35;b.vx*=.6;b.va*=.4}
+    b.el.setAttribute('transform',`translate(${b.x} ${b.y}) rotate(${b.a})`);if(t>b.die){b.el.remove();bits.splice(i,1)}}
+}
+requestAnimationFrame(frame);
+
+/* ---------- Curtain up ---------- */
+const hint=()=>{$('hint').textContent=sensors?'Shake it, spin it, tip it over, put it face down. Or ignore it.':'Poke it. Pick it up and drop it. Swing it about. Or ignore it.'};
+let perms=null;window.claude?.use?.('permissions')?.then(p=>perms=p,()=>{});
+async function askMotion(){
+  try{if(perms&&await perms.state?.('motion')==='unavailable')return;await perms?.request?.(['motion'])}catch(e){}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
+}
+let lock;const stayAwake=()=>{try{navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{})}catch(e){}};
+$('go').addEventListener('click',async e=>{
+  wakeAudio();stage.classList.add('open');hint();tally();if(!e.detail)actor.focus({preventScroll:true}); // keyboard users only
+  // Outside claude.ai this must be the first thing in the tap, or iPhones refuse
+  const asked=perms?askMotion():(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission?DeviceMotionEvent.requestPermission().catch(()=>{}):null);
+  addEventListener('devicemotion',onMotion);stayAwake();
+  await asked;
+  live=true;lastT=now();visits++;save();
+  const l=visits>1&&count.drops?`You again. ${count.drops} drop${count.drops>1?'s':''}. I kept count.`:pick('hello');
+  act(visits>1&&count.drops?'smug':'proud',{line:l,ms:3200,r:1,talk:1});
+});
+$('mute').addEventListener('click',()=>{muted=!muted;wakeAudio();if(out)out.gain.value=muted?0:.8;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)});
+let leftAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(!live)return;
+  if(document.hidden){leftAt=now();stopScream();ac?.suspend?.();return}
+  wakeAudio();stayAwake();lp=null;falling=landing=darkAt=0;settle(now());
+  const s=Math.round((now()-leftAt)/1000);rank=0;
+  if(s>1)act('sad',{line:`You left. For ${s>90?Math.round(s/60)+' minutes':s+' seconds'}. Was it another app?`,ms:4200,r:3,talk:1});
+});
+window.__phone={get mood(){return mood},count}; // for tests
+}
+</script>
+</body>
+</html>
