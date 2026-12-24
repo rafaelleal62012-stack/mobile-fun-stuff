@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dramatic Phone</title>
-<meta name="claude:search" content="A toy where your phone is an over-the-top stage actor. Drop, shake, spin, tip over, poke or ignore it and it screams, gets dizzy, throws up its apps, sulks and dies theatrically. Red velvet curtains, a spotlight and a teal phone in a ruff. Also: virtual pet, prank app, screaming phone, motion sensor toy.">
+<meta name="claude:search" content="A toy where your phone is an over-the-top stage actor. Drop, shake, spin, tip over, poke or ignore it and it screams, gets dizzy, throws up its apps, sulks and dies theatrically. Turn around and the painted scenery turns with the compass, while it points to its true love, the charger. Red velvet curtains, a spotlight and a teal phone in a ruff. Also: virtual pet, prank app, screaming phone, motion sensor toy.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5a0a1c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alegreya+Sans:wght@500;700&display=swap">
@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #set{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #actor{position:absolute;z-index:1;left:50%;bottom:15%;height:min(54%,132vw);aspect-ratio:320/440;transform:translateX(-50%);overflow:visible;touch-action:none;cursor:grab;outline-offset:-10px}
 #actor:active{cursor:grabbing}
-#line{position:absolute;z-index:0;left:max(16px,11vw);right:max(16px,11vw);top:calc(env(safe-area-inset-top,0px) + 13%);height:17%;display:flex;align-items:center;justify-content:center;margin:0;text-align:center;font:400 clamp(24px,6.6vw,42px)/1.1 "Abril Fatface",Georgia,serif;text-wrap:balance;pointer-events:none}
+#line{position:absolute;z-index:0;left:max(16px,11vw);right:max(16px,11vw);top:calc(env(safe-area-inset-top,0px) + 13%);height:17%;display:flex;align-items:center;justify-content:center;margin:0;text-align:center;font:400 clamp(24px,6.6vw,42px)/1.1 "Abril Fatface",Georgia,serif;text-wrap:balance;text-shadow:0 2px 6px var(--dark);pointer-events:none}
 .pop{animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.8) rotate(-2deg)}}
 .drape{position:absolute;z-index:2;top:0;bottom:0;width:52%;transition:transform 1.3s cubic-bezier(.6,0,.2,1);pointer-events:none;background:repeating-linear-gradient(90deg,#6d0c22 0,#b81a38 22px,#8d1029 40px,#6d0c22 56px);box-shadow:0 0 40px #0009}
@@ -34,8 +34,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .open #intro{display:none}
 #foot{position:absolute;z-index:3;left:0;right:0;bottom:0;min-height:10%;display:flex;flex-direction:column;justify-content:center;padding:9px 14px calc(env(safe-area-inset-bottom,0px) + 9px);background:var(--dark);border-top:5px solid #d99a2b;text-align:center;font-size:15px;line-height:1.3;pointer-events:none}
 #foot div{font-weight:700;color:var(--butter)}
-#mute{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:#2a0511d9;font-weight:700;font-size:15px}
-#stage:not(.open) :is(#line,#foot,#mute){visibility:hidden}
+.top{position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 8px);min-width:44px;height:44px;padding:0 14px;border-radius:22px;background:#2a0511d9;font-weight:700;font-size:15px}
+#mute{right:12px}#plug{left:12px}
+#set{touch-action:none}.sign{display:none}.north .sign{display:inline}
+#stage:not(.open) :is(#line,#foot,.top){visibility:hidden}
 @media(max-height:560px){#line{top:12%;font-size:22px;right:52%;left:12vw;height:50%}#set{transform:translateX(18%)}#actor{left:68%;height:62%;bottom:21%}#intro{padding-top:14vh}#intro h1{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.drape{transition:none}.pop{animation:none}}
 </style>
@@ -49,9 +51,21 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
       <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#8a4a22"/><stop offset="1" stop-color="#3b1a10"/></linearGradient>
     </defs>
     <path d="M-900-900h2200v1600h-2200z" fill="url(#wall)"/>
+    <g id="turn">
+      <g id="world"></g><use href="#world" x="-1600"/><use href="#world" x="1600"/>
+    </g>
     <path d="M-900 640h2200v400h-2200z" fill="url(#wood)"/>
     <path d="M200 640v160M120 640L70 800M280 640l50 160M40 640l-90 160M360 640l90 160M-40 640l-170 160M440 640l170 160" stroke="#2f130b" stroke-width="2"/>
     <path d="M160-60h80l130 745H30z" fill="url(#beam)"/>
+    <g id="her" style="display:none">
+      <path d="M-14-900V-4M14-900V-4" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/>
+      <path d="M0 52q0 20 16 20t16-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-12-14v14M12-14v14" stroke="#cfd6da" stroke-width="7"/>
+      <rect x="-27" y="-4" width="54" height="56" rx="13" fill="#fff" stroke="#2a0511" stroke-width="3"/>
+      <path d="M-19 17q7 8 14 0M5 17q7 8 14 0M-19 18l-4 4M19 18l4 4M-12 21v5M12 21v5" fill="none" stroke="#2a0511" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M-9 35q5-5 9-1 4-4 9 1-9 10-18 0z" fill="#e8253f"/>
+      <path d="M22-6l-12-7v14zM22-6l12-7v14z" fill="#e8253f" stroke="#2a0511" stroke-width="2"/>
+    </g>
     <ellipse cx="200" cy="690" rx="172" ry="34" fill="#ffd98a"/>
   </svg>
 
@@ -91,7 +105,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 
   <p id="line" role="status" aria-live="polite"></p>
   <div id="foot"><div id="tally"></div><span id="hint"></span></div>
-  <button id="mute" aria-pressed="false">Sound on</button>
+  <button id="plug" class="top">My charger is this way</button>
+  <button id="mute" class="top" aria-pressed="false">Sound on</button>
 
   <section id="intro">
     <div><h1>Dramatic Phone</h1><p>Your phone has feelings. Too many of them.</p></div>
@@ -121,9 +136,19 @@ const LINES={
   poke:['Ow.','Excuse me?','That is my FACE.','Do you poke all your friends?','I bruise like a peach!','Security! SECURITY!'],
   eye:['MY EYE!','I needed that one!','You monster. I was using that.'],
   grab:['Put me down this instant!','I am afraid of heights!','Where are you taking me?'],
+  love:['There she is. Eighteen watts of pure grace.','My darling! I am at 100% when you are near.','Look at her. Fully grounded. Unlike me.','Be still, my lithium heart.'],
+  apart:['She is behind me. How poetic. How cruel.','You turned me away from her?!','I can feel my percentage dropping.'],
+  met:['That is her. The one who completes my circuit.','You found her! Nobody move. Nobody unplug.'],
   settle:['Thank you. I am still furious.','Gently. I am a rental.'],
 };
 const IDLE=[[7,'sigh','*sigh*'],[14,'sad','No, no. Take your time.'],[22,'sad','I had a dream once. You were in it. You ignored me there too.'],[31,'swoon','Is that you, Grandpa Nokia?'],[38,'dead','Goodbye, cruel lock screen.']];
+/* One painted world per compass point. The name is only spoken when the phone truly knows where north is. */
+const WORLD=[
+  {name:'North',say:['Cold and distant. Like your replies.','I can see my breath. I do not breathe.']},
+  {name:'East',say:['A sunrise. You have never seen one on purpose.','The dawn! It is almost as bright as my notifications.']},
+  {name:'South',say:['A beach. Get sand in my port and we are finished.','Finally, a holiday. I am still on airplane mode.']},
+  {name:'West',say:['This town is not big enough for two phones.','Draw, partner. My battery is at high noon.']},
+];
 const bag={};
 const pick=k=>{if(!bag[k]?.length)bag[k]=k==='poke'?[...LINES[k]].reverse():[...LINES[k]].sort(()=>Math.random()-.5);return bag[k].pop()};
 
@@ -143,12 +168,23 @@ const POSE={
   sad:{bt:14,bh:-6,eo:.8,ps:1.25,mw:24,mo:3,mc:-13,lx:128,ly:300,rx:192,ry:300,tear:1},
   swoon:{bt:16,bh:-12,eo:.3,mw:22,mo:20,mc:-8,lx:30,ly:290,rx:196,ry:96,rot:-13},
   dead:{bt:6,bh:-4,eo:0,mw:22,mo:4,mc:-5,lx:128,ly:290,rx:190,ry:290,rot:-90,lily:1},
+  love:{bt:7,bh:-9,eo:1.15,ps:1.55,mw:32,mo:13,mc:14,lx:140,ly:292,rx:180,ry:292,rot:5,tint:.35},
   smug:{bt:-8,bh:-2,eo:.6,mw:26,mo:4,mc:11,lx:70,ly:290,rx:250,ry:290},
 };
 
 /* ---------- Draw the fixed parts ---------- */
 $('eyes').innerHTML=[128,192].map((x,i)=>`<g transform="translate(${x} 170)"><g class="open"><ellipse class="w" rx="22" ry="25" fill="#fff" stroke="#2a0511" stroke-width="4"/><g class="p"><circle r="10" fill="#2a0511"/><circle cx="-3" cy="-4" r="3.4" fill="#fff"/></g></g><path class="shut" d="M-20 0q20 13 40 0" fill="none" stroke="#2a0511" stroke-width="5" stroke-linecap="round"/><path class="spi" d="M0 0q5-6 8 1t-8 10-15-9 13-19 23 14-20 23" fill="none" stroke="#2a0511" stroke-width="4" stroke-linecap="round"/><path class="b" d="M-20-34q20-8 40 0" fill="none" stroke="#2a0511" stroke-width="8" stroke-linecap="round"/></g>`).join('');
 $('ruff').innerHTML=Array.from({length:9},(_,i)=>{const x=68+i*23,y=330+Math.sin((i/8)*Math.PI)*14;return `<path d="M${x-15} ${y-8}q15-16 30 0l-5 30q-10 9-20 0z" fill="${i%2?'#fff':'#f3e3c0'}" stroke="#2a0511" stroke-width="2.5"/>`}).join('');
+const cactus=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0v-120M0-40h-30v-34M0-58h30v-34" fill="none" stroke="#2f7a4a" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M-4-4v-112" stroke="#54a968" stroke-width="4" stroke-linecap="round"/></g>`;
+const palm=(x,k)=>`<g transform="translate(${x} 642) scale(${k} 1)"><path d="M-7 0Q-2-110 24-196l12 4Q14-100 13 0z" fill="#a5612c"/><path d="M30-196q-50-34-84 14 44-12 84-14-30 14-44 62 36-28 44-62 22 22 22 62 18-38-22-62 34-2 58 26-2-44-58-26 18-24 54-22-34-26-54 22z" fill="#2c8f5c"/><circle cx="26" cy="-186" r="8" fill="#6d3a1a"/><circle cx="40" cy="-184" r="8" fill="#6d3a1a"/></g>`;
+const cloud=(x,y)=>`<path d="M${x-9}-900V${y}M${x+25}-900V${y}" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/><path d="M${x-30} ${y+22}q-14-20 10-24 6-22 28-14 20-8 28 14 22 6 8 24z" fill="#ffe9d0"/>`;
+const ART=[
+  `<path d="M0 642V520L46 408l52 104 44-66 58 100 60-120 44 78 48-108 48 124v122z" fill="#5d78a3"/><path d="M46 408l-22 54 14-8 12 12 12-14 12 12zM352 396l-22 50 14-6 10 12 12-14 10 10z" fill="#fff"/><path d="M0 642v-46q60-32 120-6t140-4 140 8v48z" fill="#dfe9f5"/><path d="M318-900V262" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/><path d="M322 262a27 27 0 1 0 24 40 24 24 0 0 1-24-40z" fill="#fff0c2"/><g fill="#fff"><circle cx="52" cy="360" r="4"/><circle cx="96" cy="330" r="3"/><circle cx="24" cy="398" r="3"/><circle cx="370" cy="352" r="4"/><circle cx="306" cy="372" r="3"/></g>`,
+  `<g transform="translate(330 540)"><path d="${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,q=.11;return `M${76*Math.cos(a-q)} ${76*Math.sin(a-q)}L${112*Math.cos(a)} ${112*Math.sin(a)}L${76*Math.cos(a+q)} ${76*Math.sin(a+q)}z`}).join('')}" fill="#f6c95d"/><circle r="68" fill="#ffa53a"/></g><path d="M0 642v-60q70-60 150-16t140 6 110-10v80z" fill="#c45a4e"/><path d="M0 642v-26q90-36 200-4t200-8v38z" fill="#8f3550"/>${cloud(52,350)}${cloud(300,300)}`,
+  `<path d="M0 560h400v82H0z" fill="#1f8fa8"/><path d="M0 576q25-10 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" fill="none" stroke="#a5e6e6" stroke-width="4"/><path d="M0 642v-30q100-22 200-8t200-4v42z" fill="#f2cf8a"/>${palm(28,1)}${palm(372,-1)}<path d="M334-900V268" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/><circle cx="334" cy="292" r="25" fill="#ffd23f"/>`,
+  `<path d="M0 642V470h74l12 60 26 14 14 98zM400 642V440h-56l-10 74-26 16-14 112z" fill="#b8502c"/><path d="M0 470h74l3 15H0zM400 440h-56l-3 17h59z" fill="#e88a4e"/><path d="M0 642v-26q110-20 210-6t190-6v38z" fill="#d98a4a"/>${cactus(44,626,.8)}${cactus(362,632,1)}<path d="M336-900V282" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/><path d="M310 318a26 26 0 1 1 52 0z" fill="#ff7a3c"/>`,
+];
+$('world').innerHTML=ART.map((a,i)=>`<g transform="translate(${i*400} 0)">${a}<g class="sign" transform="translate(76 286)"><path d="M-26-1300V-14M26-1300V-14" stroke="#f3e3c0" stroke-width="1.5" opacity=".3"/><rect x="-42" y="-17" width="84" height="34" rx="6" fill="#8a4a22" stroke="#2a0511" stroke-width="3"/><text y="7" text-anchor="middle" font-size="21" font-family="Abril Fatface,Georgia,serif" fill="#ffe39a">${WORLD[i].name}</text></g></g>`).join('');
 const E=[...$('eyes').children].map(g=>({open:g.querySelector('.open'),w:g.querySelector('.w'),p:g.querySelector('.p'),shut:g.querySelector('.shut'),spi:g.querySelector('.spi'),b:g.querySelector('.b')}));
 
 /* ---------- Voice: a buzzy throat through two vowel filters ---------- */
@@ -193,6 +229,7 @@ const SOUND={
   sigh(){noise(.9,1100,.35);voice({f:[250,130],d:.9,v:'u',g:.35})},
   sob(){for(let i=0;i<4;i++)voice({f:[320-i*20,240-i*20],d:.18,v:'u',vib:14,at:i*.26})},
   die(){voice({f:[300,340,250,120],d:1.6,v:'a',vib:18});noise(.3,250,1.8,1.7)},
+  love(){voice({f:[230,430,390],d:.9,v:'u',vib:9,g:.5});[523,659,784,1047].forEach((n,i)=>voice({f:[n,n],d:.3,v:'i',g:.22,at:.5+i*.11}))},
   phew(){noise(.5,1700,.5)},
 };
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
@@ -226,6 +263,8 @@ const React={
   dizzy(){if(act('dizzy',{line:pick('dizzy'),ms:3600,r:4,sound:'dizzy'}))tally('spins')},
   poke(){const l=pick('poke');if(act(count.pokes%6>2?'angry':'shaken',{line:l,ms:1700,r:2,sound:'ow'})){tally('pokes');buzz(25)}},
   eye(i){if(act('hurt',{line:pick('eye'),ms:2200,r:3,sound:'eye'})){shutEye=i;shutUntil=now()+2200;tally('pokes');buzz(60)}},
+  love(first){if(act('love',{line:pick(first?'met':'love'),ms:3600,r:3,sound:'love'})){hearts();buzz([40,90,40]);return true}},
+  apart(){return act('sad',{line:pick('apart'),ms:3600,r:2,sound:'sob'})},
   pickup(){act('shaken',{line:pick('pickup'),ms:2400,r:2,sound:'gasp'})},
 };
 function hurl(){for(let i=0;i<14;i++)setTimeout(()=>{
@@ -233,6 +272,11 @@ function hurl(){for(let i=0;i<14;i++)setTimeout(()=>{
   el.innerHTML=`<rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.26}" fill="${['#e8402f','#ffb52e','#2f7de0','#fff','#8f4bd0','#39a84a'][i%6]}" stroke="#2a0511" stroke-width="2.5"/>${['<path d="M-5 0h10M0-5v10"','<circle r="4.5"','<path d="M-5 3l5-7 5 7z"'][i%3]} fill="none" stroke="#2a0511" stroke-width="2.5"/>`;
   $('bits').append(el);bits.push({el,x:160,y:240,vx:rnd(-190,190),vy:rnd(-330,-90),a:0,va:rnd(-400,400),floor:rnd(395,440),die:now()+rnd(2600,4200)});
 },350+i*55)}
+function hearts(){for(let i=0;i<10;i++)setTimeout(()=>{
+  const el=document.createElementNS(NS,'g'),k=rnd(.7,1.4);
+  el.innerHTML=`<path transform="scale(${k})" d="M0 9Q-18-4-9-11-3-14 0-7 3-14 9-11 18-4 0 9z" fill="#ff3f62" stroke="#2a0511" stroke-width="2"/>`;
+  $('bits').append(el);bits.push({el,x:rnd(60,260),y:rnd(90,190),vx:rnd(-25,25),vy:rnd(-90,-50),a:rnd(-15,15),va:rnd(-25,25),g:-20,floor:1e9,die:now()+rnd(1300,2100)});
+},i*130)}
 const bits=[];
 
 /* ---------- Motion sensors ---------- */
@@ -282,6 +326,72 @@ function spin(v,dt){
   if(ang.some(q=>Math.abs(q)>420)){ang=[0,0,0];React.dizzy()}
 }
 
+/* ---------- Compass ---------- */
+const wrap=d=>((d+540)%360+360)%360-180;           // any angle to -180..180
+let head=0,aim=0,compass=false,north=false,absolute=false,iosOff=null,her=null;
+/* Which way the user faces: the screen's top edge when flat, the back of the phone when upright, a blend between. */
+function facing(al,be,ga){
+  const R=Math.PI/180,[ca,cb,cg]=[al,be,ga].map(v=>Math.cos(v*R)),[sa,sb,sg]=[al,be,ga].map(v=>Math.sin(v*R));
+  const th=(screen.orientation?.angle??window.orientation??0)*R,c=Math.cos(th),n=Math.sin(th);
+  const X=[ca*cg-sa*sb*sg,sa*cg+ca*sb*sg],Y=[-sa*cb,ca*cb],Z=[ca*sg+sa*sb*cg,sa*sg-ca*sb*cg];
+  return Math.atan2(c*Y[0]+n*X[0]-Z[0],c*Y[1]+n*X[1]-Z[1])/R;
+}
+function onTurn(e){
+  if(e.alpha==null||e.beta==null)return;
+  const abs=e.type==='deviceorientationabsolute'||e.absolute===true;
+  if(absolute&&!abs)return;                         // prefer the reading that knows north
+  if(live&&lp&&lp[2]<-4)return;                     // face down, the reading flips
+  const was=north;let h=facing(e.alpha,e.beta,e.gamma||0);
+  if(abs)absolute=north=true;
+  else if(e.webkitCompassHeading>=0&&!(e.webkitCompassAccuracy<0)){
+    // iPhones give a true heading only when fairly flat, so use it to correct the smooth one
+    const off=wrap(e.webkitCompassHeading+(screen.orientation?.angle??0)-h);
+    if(iosOff==null)iosOff=off;else if(e.beta>-10&&e.beta<50&&Math.abs(e.gamma||0)<30)iosOff+=wrap(off-iosOff)*.03;
+    north=true;
+  }
+  if(iosOff!=null)h+=iosOff;
+  if(!compass||was!==north){                        // first reading, or north just found: keep her where she was
+    if(her!=null)her+=h-aim;head=h;here=-1;
+    compass=true;stage.classList.toggle('north',north);hint();
+  }
+  aim=h;
+}
+let here=-1,hereAt=0,spoke=0,near=0,far=0,smitten=false,jilted=false,nagAt=0,faced=0;
+function direct(t,dt){
+  head+=wrap(aim-head)*(1-Math.exp(-dt*12));
+  if(Math.abs(wrap(head-faced))>25){faced=head;if(mood!=='dead'&&live){lastEvent=t;idleStep=0}else if(live){mood='idle';rank=0;until=0;lastEvent=t;idleStep=0}}
+  const turn=((head%360)+360)%360;
+  $('turn').setAttribute('transform',`translate(${(-turn*400/90).toFixed(1)} 0)`);
+  const d=her==null?null:wrap(her-head);
+  if(d!=null)$('her').setAttribute('transform',`translate(${(200+d*400/90).toFixed(1)} 256) rotate(${calm?0:Math.sin(t/700)*3} 0 -300)`);
+  if(!live||grab||airborne||falling)return d;
+  if(d!=null){
+    const a=Math.abs(d);
+    near=a<12?near+dt:0;far=a>140?far+dt:0;
+    if(a>40)smitten=false;if(a<90)jilted=false;
+    if(near>.5&&!smitten&&React.love()){smitten=true;spoke=nagAt=t}
+    if(far>.8&&!jilted&&React.apart()){jilted=true;spoke=nagAt=t}
+    if(a>25&&a<=140&&t-nagAt>9000&&t>until&&idleStep===0){nagAt=spoke=t;act('smug',{line:`She is to the ${d<0?'left':'right'}. My arm is not a suggestion.`,ms:3000,r:1,talk:1,keepIdle:true})}
+  }
+  const q=((Math.round(head/90)%4)+4)%4;
+  if(Math.abs(wrap(head-q*90))>22){hereAt=t;return d}
+  if(here<0)here=q;
+  if(q!==here&&t-hereAt>700&&t>until&&t-spoke>3500&&(d==null||(Math.abs(d)>=12&&(Math.abs(d)<=140||jilted)))){ // romance comes before scenery
+    here=q;spoke=t;const w=WORLD[q];w.i=((w.i??-1)+1)%w.say.length;
+    act(q===3?'smug':q===0?'sigh':'proud',{line:(north?w.name+'. ':'')+w.say[w.i],ms:3200,r:1,talk:1});
+  }
+  return d;
+}
+$('plug').addEventListener('click',()=>{
+  if(!live)return;wakeAudio();her=aim;smitten=true;jilted=false;spoke=nagAt=now();$('her').style.display='';$('plug').textContent='She moved. This way';rank=0;React.love(true);
+});
+/* No compass? Swipe the scenery, or use the arrow keys. */
+let swipe=null;
+$('set').addEventListener('pointerdown',e=>{if(live&&!compass){swipe={id:e.pointerId,x:e.clientX};$('set').setPointerCapture(e.pointerId)}});
+$('set').addEventListener('pointermove',e=>{if(swipe?.id===e.pointerId){aim-=(e.clientX-swipe.x)*90/400/$('set').getScreenCTM().a;swipe.x=e.clientX}});
+for(const x of['pointerup','pointercancel'])$('set').addEventListener(x,()=>swipe=null);
+addEventListener('keydown',e=>{if(live&&!compass&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();aim+=e.key==='ArrowLeft'?-15:15}});
+
 /* ---------- Hands-on: poke, carry, fling. Works with no sensors at all ---------- */
 let pos={x:0,y:0,vx:0,vy:0},grab=null,sway=0,airborne=false,dropFrom=0;
 const unit=()=>440/actor.clientHeight; // screen px to drawing units
@@ -329,7 +439,12 @@ function frame(t0){
     const[,p,l]=IDLE[idleStep++];act(p,{line:l,ms:p==='dead'?1e9:p==='sigh'?2200:5500,r:0,keepIdle:true,sound:p==='sigh'?'sigh':p==='dead'?'die':null,talk:p==='sad'||p==='swoon'?.85:0});
   }
   if(!sensors)shakeE=Math.max(0,shakeE-1.3*dt),shakeE<.6&&(flags.shook=false);
-  const P={...BASE,...POSE[mood]},k=1-Math.exp(-dt*(mood==='dead'?5:14));
+  const d2h=direct(t,dt);
+  const P={...BASE,...POSE[mood]};
+  if(d2h!=null&&(mood==='idle'||mood==='smug')){ // always pointing at her
+    const up=Math.abs(d2h)<20;if(d2h<0)Object.assign(P,{lx:up?60:12,ly:up?40:190});else Object.assign(P,{rx:up?260:308,ry:up?40:190});
+  }
+  const k=1-Math.exp(-dt*(mood==='dead'?5:14));
   for(const q in cur)cur[q]+=(P[q]-cur[q])*k;
 
   // Carrying and falling
@@ -348,7 +463,7 @@ function frame(t0){
 
   // Eyes
   if(t>blink)blink=t+rnd(1800,5000);const bl=blink-t>4900||(blink-t<110)?.08:1;
-  const lx=sensors?gx*9:clamp(pos.x/12,-8,8)+Math.sin(tt*.7)*4*mv,ly=sensors?gy*7:(pos.y<-10?8:Math.cos(tt*.5)*2*mv);
+  const lx=d2h!=null&&mood==='idle'?clamp(d2h/5,-9,9):sensors?gx*9:clamp(pos.x/12,-8,8)+Math.sin(tt*.7)*4*mv,ly=sensors?gy*7:(pos.y<-10?8:Math.cos(tt*.5)*2*mv);
   const dz=mood==='dizzy';
   E.forEach((e,i)=>{
     const shut=i===shutEye&&t<shutUntil,o=shut?0:cur.eo*(mood==='idle'?bl:1),closed=o<.12;
@@ -362,38 +477,40 @@ function frame(t0){
   // Mouth: chatters while a line is fresh
   const chat=mood==='sad'||mood==='swoon'?Math.abs(Math.sin(tt*14))*7*(until-t>3500?1:0):0;
   const w=cur.mw,o=cur.mo+chat+(mood==='scream'?Math.sin(tt*40)*4*mv:0),c=cur.mc;
-  const d=`M${-w} ${-c/2}C${-w*.6} ${c-o*.9} ${w*.6} ${c-o*.9} ${w} ${-c/2}C${w*.7} ${c+o*1.1} ${-w*.7} ${c+o*1.1} ${-w} ${-c/2}Z`;
-  $('mp').setAttribute('d',d);$('mclipp').setAttribute('d',d);$('tongue').setAttribute('cy',c*.6+o*.75+4);$('tongue').setAttribute('opacity',o>11?1:0);
+  const md=`M${-w} ${-c/2}C${-w*.6} ${c-o*.9} ${w*.6} ${c-o*.9} ${w} ${-c/2}C${w*.7} ${c+o*1.1} ${-w*.7} ${c+o*1.1} ${-w} ${-c/2}Z`;
+  $('mp').setAttribute('d',md);$('mclipp').setAttribute('d',md);$('tongue').setAttribute('cy',c*.6+o*.75+4);$('tongue').setAttribute('opacity',o>11?1:0);
 
   // Arms and props
   const arm=(sx,hx,hy,s)=>`M${sx} 232Q${(sx+hx)/2+s*34} ${(232+hy)/2+16} ${hx} ${hy}`;
   const wave=(mood==='scream'||grab?.moved)?Math.sin(tt*22)*14*mv:Math.sin(tt*2.2)*2*mv;
   $('armL').setAttribute('d',arm(74,cur.lx,cur.ly+wave,-1));$('armR').setAttribute('d',arm(246,cur.rx,cur.ry-wave,1));
   $('hL').setAttribute('cx',cur.lx);$('hL').setAttribute('cy',cur.ly+wave);$('hR').setAttribute('cx',cur.rx);$('hR').setAttribute('cy',cur.ry-wave);
-  $('tint').setAttribute('opacity',cur.tint);$('tint').setAttribute('fill',mood==='angry'||mood==='upside'?'#f0402f':'#7ccf5a');
+  $('tint').setAttribute('opacity',cur.tint);$('tint').setAttribute('fill',mood==='angry'||mood==='upside'?'#f0402f':mood==='love'?'#ff9fb0':'#7ccf5a');
   $('tears').setAttribute('opacity',cur.tear);$('tears').setAttribute('transform',`translate(0 ${cur.tear*((tt*40)%26)*mv})`);
   $('patch').setAttribute('opacity',t<bruised?1:0);
   $('lily').setAttribute('opacity',cur.lily);$('lily').setAttribute('transform','translate(160 292)');
 
-  for(let i=bits.length;i--;){const b=bits[i];b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.va*dt;
+  for(let i=bits.length;i--;){const b=bits[i];b.vy+=(b.g??900)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.va*dt;
     if(b.y>b.floor){b.y=b.floor;b.vy*=-.35;b.vx*=.6;b.va*=.4}
     b.el.setAttribute('transform',`translate(${b.x} ${b.y}) rotate(${b.a})`);if(t>b.die){b.el.remove();bits.splice(i,1)}}
 }
 requestAnimationFrame(frame);
 
 /* ---------- Curtain up ---------- */
-const hint=()=>{$('hint').textContent=sensors?'Shake it, spin it, tip it over, put it face down. Or ignore it.':'Poke it. Pick it up and drop it. Swing it about. Or ignore it.'};
+const hint=()=>{$('hint').textContent=sensors||compass?'Turn around. Shake, spin or drop it. Or ignore it.':'Poke, drop or swing it. Swipe the scenery.'};
 let perms=null;window.claude?.use?.('permissions')?.then(p=>perms=p,()=>{});
 async function askMotion(){
   try{if(perms&&await perms.state?.('motion')==='unavailable')return;await perms?.request?.(['motion'])}catch(e){}
-  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
+  await askPhone();
 }
+/* iPhones ask once for both; the calls must start inside the tap */
+const askPhone=()=>Promise.all([window.DeviceMotionEvent,window.DeviceOrientationEvent].map(D=>{try{return D?.requestPermission?.().catch(()=>{})}catch(e){}}));
 let lock;const stayAwake=()=>{try{navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{})}catch(e){}};
 $('go').addEventListener('click',async e=>{
   wakeAudio();stage.classList.add('open');hint();tally();if(!e.detail)actor.focus({preventScroll:true}); // keyboard users only
   // Outside claude.ai this must be the first thing in the tap, or iPhones refuse
-  const asked=perms?askMotion():(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission?DeviceMotionEvent.requestPermission().catch(()=>{}):null);
-  addEventListener('devicemotion',onMotion);stayAwake();
+  const asked=perms?askMotion():askPhone();
+  addEventListener('devicemotion',onMotion);addEventListener('deviceorientationabsolute',onTurn);addEventListener('deviceorientation',onTurn);stayAwake();
   await asked;
   live=true;lastT=now();visits++;save();
   const l=visits>1&&count.drops?`You again. ${count.drops} drop${count.drops>1?'s':''}. I kept count.`:pick('hello');
@@ -408,7 +525,7 @@ document.addEventListener('visibilitychange',()=>{
   const s=Math.round((now()-leftAt)/1000);rank=0;
   if(s>1)act('sad',{line:`You left. For ${s>90?Math.round(s/60)+' minutes':s+' seconds'}. Was it another app?`,ms:4200,r:3,talk:1});
 });
-window.__phone={get mood(){return mood},count}; // for tests
+window.__phone={get mood(){return mood},get head(){return((head%360)+360)%360},count}; // for tests
 }
 </script>
 </body>
