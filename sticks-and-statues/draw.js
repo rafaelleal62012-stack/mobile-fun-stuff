@@ -23,6 +23,9 @@
     blank: { sky: ['#fdfdf8', '#fdfdf8'], sun: null, paper: true, far: null, hill: [null, null], ground: '#fbfbf5', dark: '#e9e9df', line: '#9aa0ad', props: ['ghosttuft', 'ghosttuft', 'crumb'], trees: ['ghost'], cloud: 0 },
   };
 
+  // iPhones before iOS 16 cannot draw rounded boxes
+  if (globalThis.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+
   class View {
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: 0, zoom: 1, shake: 0 }; this.user = 1; this.time = 0; this.parts = []; this.texts = []; this.fx = []; this.dead = []; this.stuck = []; this.chunks = new Map(); this.fall = [];
@@ -50,7 +53,7 @@
     // ---------- effects ----------
     part(o) { if (this.parts.length < 340 * this.quality) this.parts.push({ vx: 0, vz: 0, vh: 0, g: 1, t: 0, life: 1, r: 3, z: .5, h: 0, ...o }); }
     burst(n, x, z, h, o, sp = 140) { n = Math.ceil(n * this.quality); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (.3 + Math.random() * .7); this.part({ x, z, h, vx: Math.cos(a) * v + (o.push || 0), vz: Math.sin(a) * v / 260, vh: 60 + Math.random() * sp * 1.4, ...o, r: (o.r || 3) * (.5 + Math.random()), life: (o.life || .9) * (.6 + Math.random() * .7) }); } }
-    text(s, x, z, h, color, size = 17, o = {}) { if (this.texts.length > 34) this.texts.shift(); this.texts.push({ s, x: x + (Math.random() - .5) * 16, z, h, color, size, t: 0, life: .95, ...o }); }
+    text(s, x, z, h, color, size = 17, o = {}) { if (this.texts.length > 34) this.texts.shift(); this.texts.push({ s, x: x + (Math.random() - .5) * 26, z, h: h + Math.random() * 18, color, size, t: 0, life: .95, ...o }); }
     shake(n) { if (!this.calm) this.cam.shake = Math.min(16, Math.max(this.cam.shake, n)); }
     splat(x, z, r, color) {
       if (this.quality < .8 && Math.random() < .4) return;

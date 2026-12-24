@@ -440,13 +440,16 @@
       if (this.shots.some(p => p.dead)) this.shots = this.shots.filter(p => !p.dead);
     }
 
+    shove(u, d) { if (u.id === this.ctl.id || u.U.boss) return; const x = clamp(u.x + d, 24, this.w - 24); if (!this.walls.some(w => w.hp > 0 && Math.abs(w.x - x) < 16)) u.x = x; }
     /** Nobody stands inside anybody else, at least not for long. */
     separate() {
       const L = this.units; L.sort((a, b) => a.x - b.x);
       for (let i = 0; i < L.length; i++) {
         const a = L[i]; if (a.inside || a.h > 0) continue;
         for (let j = i + 1; j < L.length; j++) {
-          const b = L[j], dx = b.x - a.x; if (dx > 22) break; if (b.inside || b.h > 0 || a.side !== b.side || a.type === 'digger' || b.type === 'digger') continue;
+          const b = L[j], dx = b.x - a.x; if (dx > 40) break; if (b.inside || b.h > 0) continue;
+          if (a.side !== b.side) { const room = 13 * (a.big + b.big) - dx; if (room > 0 && Math.abs(b.z - a.z) < .16) { this.shove(a, -room * .09); this.shove(b, room * .09); } continue; }
+          if (dx > 22 || a.type === 'digger' || b.type === 'digger') continue;
           const dz = b.z - a.z, need = .085; if (Math.abs(dz) < need && dx < 9 * (a.big + b.big)) { const p = (need - Math.abs(dz)) * .08 * (dz < 0 || (dz === 0 && a.id > b.id) ? -1 : 1); if (a.id !== this.ctl.id) a.z = clamp(a.z - p, .02, .98); if (b.id !== this.ctl.id) b.z = clamp(b.z + p, .02, .98); }
         }
       }

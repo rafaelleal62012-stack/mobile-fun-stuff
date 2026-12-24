@@ -23,7 +23,7 @@
       const cards = HIRE.filter(k => !(k === 'digger' && !open.includes(k) && b.o.gold === 'none')).map(k => {
         if (!open.includes(k)) return el('div', { class: 'card locked', title: 'Not hired yet' }, el('i', { html: icon('lock') }));
         const n = el('button', { class: 'card', type: 'button', 'data-unit': k }, face(k, 46, 48, { up: S.up[{ slicer: 'cap', shield: 'plate' }[k]] || 0, ink: S.inks[k], zoom: k === 'lump' ? 1.05 : .95 }), el('b', { class: 'cost' }), el('i', { class: 'fill' }), el('em', { class: 'n', hidden: true }));
-        this.press(n, () => this.train(k), () => this.untrain(k)); return this.cards[k] = n;
+        if (!this.app.save.seen['card_' + k] && k !== 'digger' && k !== 'slicer') n.classList.add('fresh'); this.press(n, () => this.train(k), () => this.untrain(k)); return this.cards[k] = n;
       });
       this.orders = {}; const orders = ORDERS.map(([k, name, why]) => this.orders[k] = el('button', { class: 'order ' + k, type: 'button', title: why, 'aria-pressed': 'false', onclick: () => this.order(k) }, el('i', { html: icon(k) }), el('span', {}, name)));
       this.spells = S.spells.map(s => { const n = el('button', { class: 'spell', type: 'button', 'data-spell': s.id, title: SPELLS[s.id].name + '. ' + SPELLS[s.id].does, 'aria-label': SPELLS[s.id].name, onclick: () => this.cast(s.id) }, el('i', { html: spellIcon(s.id) }), el('b')); return { s, n }; });
@@ -62,13 +62,13 @@
 
     // ---------- giving orders ----------
     train(k) {
-      const why = this.b.train(0, k); if (!why) { this.app.sound.play('click', false, true); this.refresh(); return; }
+      const why = this.b.train(0, k); if (!why) { this.app.sound.play('click', false, true); if (this.cards[k].classList.contains('fresh')) { this.cards[k].classList.remove('fresh'); this.app.save.seen['card_' + k] = 1; this.app.store(); } this.refresh(); return; }
       this.app.sound.play('no', false, true); const n = this.cards[k]; n.classList.remove('shake'); void n.offsetWidth; n.classList.add('shake');
       if (why !== 'locked') this.toast({ gold: `${UNITS[k].name} costs ${this.b.cost(this.S, k)} gold`, room: `Army is full (${this.b.pop(this.S)} of ${this.S.popMax})`, queue: 'Nine in the queue is plenty' }[why]);
     }
     untrain(k) { if (this.b.cancel(0, k)) { this.toast(`${UNITS[k].name} cancelled, gold back`); this.app.sound.play('pop', false, true); buzz(12); this.refresh(); } }
     order(k) { if (this.b.over) return; this.b.order(0, k); this.app.sound.play(k === 'attack' ? 'horn' : 'click', false, true); this.free = false; this.peeks = []; this.refresh(); }
-    cast(id) { const s = this.S.spells.find(s => s.id === id); if (this.b.cast(0, id)) { this.say(SPELLS[id].name, '', 1.1); this.refresh(); } else { this.app.sound.play('no', false, true); this.toast(s && s.cd > 0 ? `Ready in ${Math.ceil(s.cd)} seconds` : 'Nobody to hit yet'); } }
+    cast(id) { this.spells.forEach(s => s.n.classList.remove('fresh')); const s = this.S.spells.find(s => s.id === id); if (this.b.cast(0, id)) { this.say(SPELLS[id].name, '', 1.1); this.refresh(); } else { this.app.sound.play('no', false, true); this.toast(s && s.cd > 0 ? `Ready in ${Math.ceil(s.cd)} seconds` : 'Nobody to hit yet'); } }
     faster() { this.speed = this.speed === 1 ? 2 : 1; this.q('speed').textContent = this.speed + 'x'; this.q('speed').classList.toggle('on', this.speed > 1); this.app.sound.play('click', false, true); }
     pause() { if (this.b.over && !this.dawning || this.paused || this.closed) return; this.paused = true; this.relax(); this.app.sound.play('click', false, true); this.app.pauseMenu(this); }
     resume() { this.paused = false; }
@@ -150,7 +150,7 @@
       const had = this.me; if (evs.length) this.news(evs); if (b.dawn && !this.dawning && !b.over) { this.dawning = true; this.relax(); this.app.dawn(this, b.night); } if (!had && !this.pad.hidden) { this.release(true); this.lostT = .8; }
       this.camera(real); v.draw(real * Math.max(k, .0001), { aim: this.aim && this.me ? { ...this.aim, u: this.me } : null });
       if ((this.uiT += real) > .09) { this.refresh(this.uiT); this.uiT = 0; } else this.drawMap();
-      if (this.lesson2) this.lessonStep(real); if ((this.chat -= real) < 0) { this.chat = 6 + Math.random() * 9; const L = b.units.filter(u => u.side === 0 && u.U.say && !u.inside && Math.abs(v.sx(u.x) - v.w / 2) < v.w * .42); if (L.length && !b.over) { const u = pickOne(L); v.bubble(u.id, pickOne(u.U.say)); } }
+      if (this.lesson2) this.lessonStep(real); else if (this.spells.length && !this.app.save.seen.spells && this.spells[0].s.cd <= 0) { this.app.save.seen.spells = 1; this.app.store(); this.toast('Scribbles are ready. Tap one on the right.', 4.5); this.spells.forEach(s => s.n.classList.add('fresh')); } if ((this.chat -= real) < 0) { this.chat = 6 + Math.random() * 9; const L = b.units.filter(u => u.side === 0 && u.U.say && !u.inside && Math.abs(v.sx(u.x) - v.w / 2) < v.w * .42); if (L.length && !b.over) { const u = pickOne(L); v.bubble(u.id, pickOne(u.U.say)); } }
       if (b.over && !this.ended && b.over.t > (b.goal.type === 'survive' ? 1.7 : 2.9)) { this.ended = true; this.done({ win: b.over.win === 0, stats: this.S.stats, t: b.t - b.over.t, night: b.night, hp: this.S.statue.hp / this.S.statue.max }); }
     }
     /** Where to look when nothing is going on: the statue at first, later the gold and the line in front of it. */
