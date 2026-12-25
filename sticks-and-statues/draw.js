@@ -74,7 +74,8 @@
             snd.push([e.blocked ? 'block' : e.head ? 'head' : e.shot ? 'thunk' : e.big > 1.4 && e.from !== 'slicer' ? 'thud' : 'slash', far, e.me]); if (far) break;
             const grey = e.side && this.b.goal.type !== 'statue' && this.b.side[1].none;
             if (e.blocked) this.burst(4, e.x - e.dir * 14, e.z, e.h, { color: '#ffe27a', r: 1.8, life: .35, kind: 'spark' }, 170); else this.burst(e.crit ? 9 : 4, e.x, e.z, e.h, { color: grey ? '#4b4f5e' : col, r: 2.6, push: e.dir * 60, ink: true });
-            this.text(e.head ? 'Head! ' + e.n : e.n, e.x, e.z, 74 * e.big, e.mine ? '#ff5147' : e.me ? '#ffd23d' : e.crit ? '#ffb02e' : '#ffffff', e.crit ? 24 : e.me ? 20 : 15, e.head ? { life: 1.2 } : {});
+            if (e.n && (e.me || e.mine || e.crit || e.n >= 32)) this.text(e.head ? 'Head! ' + e.n : e.n, e.x, e.z, 74 * e.big, // everyone else's scratches would only be noise
+              e.mine ? '#ff5147' : e.me ? '#ffd23d' : e.crit ? '#ffb02e' : '#ffffff', e.crit ? 24 : e.me ? 20 : 15, e.head ? { life: 1.2 } : {});
             if (e.me && e.crit) this.shake(4); break;
           }
           case 'die': {
@@ -84,7 +85,7 @@
             if (!e.wiped) { this.burst(e.big > 1.5 ? 22 : 11, e.x, e.z, 36 * e.big, { color: ink, r: 3.6 * Math.sqrt(e.big), push: e.kdir * 70, ink: true }, 190); setTimeout(() => this.b && this.splat(e.x + e.kdir * 18, e.z, 15 * e.big, ink), 420); }
             if (e.big > 1.5) this.shake(9); break;
           }
-          case 'crack': snd.push([e.shot ? 'tick' : e.statue ? 'stone' : 'wood', far]); if (!far) { this.burst(e.shot ? 1 : 4, e.x + (Math.random() - .5) * 30, e.z + .05, 40 + Math.random() * 60, { color: e.statue ? '#b9bfc9' : '#e0b36a', r: 3, kind: 'chip' }, 120); if (!e.shot) this.text(e.n, e.x, e.z, 150, e.me ? '#ffd23d' : '#e8ecf4', e.me ? 20 : 15); } break;
+          case 'crack': snd.push([e.shot ? 'tick' : e.statue ? 'stone' : 'wood', far]); if (!far) { this.burst(e.shot ? 1 : 4, e.x + (Math.random() - .5) * 30, e.z + .05, 40 + Math.random() * 60, { color: e.statue ? '#b9bfc9' : '#e0b36a', r: 3, kind: 'chip' }, 120); if (e.me || !e.shot && e.n >= 32) this.text(e.n, e.x, e.z, 150, e.me ? '#ffd23d' : '#e8ecf4', e.me ? 20 : 15); } break;
           case 'clink': snd.push(['clink', far]); if (!far) this.burst(2, e.x, e.z, 26, { color: '#ffd84a', r: 2, kind: 'spark', life: .4 }, 90); break;
           case 'gold': if (e.side === 0) { snd.push(['coin', far]); this.text('+' + e.n, e.x, e.z, 70, '#ffd84a', e.n > 200 ? 30 : 18); } break;
           case 'shoot': snd.push([e.kind === 'spit' ? 'spit' : e.me ? 'bow' : 'bowfar', far]); break;

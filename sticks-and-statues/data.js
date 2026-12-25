@@ -42,7 +42,7 @@
     spear: { unit: 'shield', name: 'Spear', each: '+20% damage' },
     plate: { unit: 'shield', name: 'Shield', each: '+18% health' },
     kit: { unit: 'patch', name: 'First aid', each: '+22% healing' },
-    hat: { unit: 'hexer', name: 'Hat', each: '+15% damage and blast' },
+    hat: { unit: 'hexer', name: 'Hat', each: '+15% damage, +10% blast' },
     club: { unit: 'lump', name: 'Club', each: '+18% damage' },
     belly: { unit: 'lump', name: 'Belly', each: '+18% health' },
     stone: { unit: 'statue', name: 'Harder stone', each: '+25% statue health' },
@@ -74,9 +74,9 @@
   };
 
   SS.DIFFS = [
-    { id: 'pencil', name: 'Pencil', note: 'Forgiving', stat: .8, income: .72, drops: 1 },
-    { id: 'pen', name: 'Pen', note: 'Fair', stat: 1, income: 1, drops: 1.5 },
-    { id: 'marker', name: 'Permanent marker', note: 'No mercy', stat: 1.14, income: 1.14, drops: 2.2 },
+    { id: 'pencil', name: 'Pencil', note: 'Forgiving', guard: 0, tower: 0, stat: .8, income: .72, drops: 1 },
+    { id: 'pen', name: 'Pen', note: 'Fair', guard: 1, tower: 1, stat: 1, income: 1, drops: 1.5 },
+    { id: 'marker', name: 'Permanent marker', note: 'No mercy', guard: 3, tower: 2, stat: 1.14, income: 1.14, drops: 2.2 },
   ];
 
   // Enemy brains. eco: diggers wanted, first/every: seconds between attacks, nerve: attacks when this much stronger.
@@ -95,8 +95,8 @@
     { id: 'p6', name: 'Night Shift', scene: 'night', width: 2000, line: 'Somebody rubbed these ones out. They did not take the hint.', goal: 'Hold out until dawn.', survive: 130, tough: 1.35, you: { gold: 650, diggers: 3 },
       waves: [[5, { smudge: 6 }], [20, { smudge: 7, runner: 2 }], [36, { smudge: 8, spitter: 2 }], [50, { runner: 8, smudge: 8 }], [66, { husk: 4, smudge: 10 }], [82, { spitter: 6, runner: 7, smudge: 10 }], [98, { blot: 3, smudge: 12 }], [112, { runner: 10, husk: 3 }]], gives: { endless: true } },
     { id: 'p7', name: 'Spell Check', scene: 'swamp', width: 2400, line: 'Wizards. If your sticks stand close together, they will regret it together.', goal: 'Knock down the red statue.',
-      foe: { gold: 500, diggers: 3, tier: 1, statue: .95, income: 1.15, brain: brain({ hexer: 1.2, slicer: 2, archer: 1 }, { eco: 6, first: 105 }) }, gives: { unit: 'hexer' } },
-    { id: 'p8', name: 'Broke', scene: 'snow', width: 2000, line: 'No gold, no diggers, no second chances. Spend it well.', goal: 'Knock down the red statue.', gold: 'none', fast: 2.2, you: { gold: 4200, diggers: 0, noDigger: true },
+      foe: { gold: 500, diggers: 3, tier: 1, statue: .95, income: .95, brain: brain({ hexer: 1.2, slicer: 2, archer: 1 }, { eco: 6, first: 105 }) }, gives: { unit: 'hexer' } },
+    { id: 'p8', name: 'Broke', scene: 'snow', width: 2000, line: 'Hardly any gold, no diggers, no refunds. Spend it well.', goal: 'Knock down the red statue.', gold: 'none', fast: 2.2, you: { gold: 4200, diggers: 0, noDigger: true },
       foe: { gold: 4400, diggers: 0, tier: 1, statue: .9, income: .6, noEco: true, brain: brain({ slicer: 2, archer: 2, shield: 2, hexer: .5 }, { eco: 0, first: 28, every: 25 }) }, gives: { drops: 160 } },
     { id: 'p9', name: 'Lumps in the Road', scene: 'hills', width: 2500, line: 'They are not hills. Hills do not carry clubs.', goal: 'Knock down the red statue.',
       foe: { gold: 700, diggers: 3, tier: 1, statue: 1, income: 1.45, brain: brain({ lump: 1.4, slicer: 1, archer: 1 }, { eco: 7, first: 120, every: 60 }) }, gives: { unit: 'lump' } },
@@ -151,7 +151,7 @@
     squad: { name: 'New recruits', does: 'Three Slicers and an Archer join for free.' },
     guard: { name: 'Two big friends', does: 'Two Shieldons join for free.' },
     lump: { name: 'Adopt a Lump', does: 'A Lump joins for free.' },
-    wall: { name: 'Draw a wall', does: 'A sturdy wall appears in front of the gold.' },
+    wall: { name: 'Draw a wall', does: 'A sturdy wall. Your side walks right through it.' },
   };
 
   SS.LINES = {
@@ -174,14 +174,15 @@
   };
   SS.TIPS = [
     'Tap any of your sticks to steer it yourself. It hits twice as hard.',
-    'Two diggers fit on each lump of gold. Eight diggers fill your side.',
-    'Retreat hides your army behind the statue, heals it, and puts archers on the tower.',
+    'Two diggers fit on each lump of gold. Any more just stand there and watch.',
+    'Retreat hides your army behind the statue, heals it, and puts archers on the tower. Lumps do not fit, so they rest in front.',
     'Arrows barely scratch a statue. Send swords.',
     'Hits from behind do half again as much damage.',
     'At half health a statue calls for help. Be ready for it.',
-    'Hexers love crowds. Attack them with a few fast Slicers.',
+    'Hexers love a crowd. Try not to be one.',
     'You can move upgrade points around for free, before every fight.',
     'Steering an Archer? Pull the bow button back like a slingshot to shoot over the front row.',
-    'A Lump behind two Shieldons is a plan. A Lump alone is a snack.',
+    'A Lump hits five at once. Do not queue up for it.',
+    'Pinch the battlefield to see more of it.',
   ];
 })();

@@ -36,10 +36,13 @@
         spells: (c.spells || []).map(id => ({ id, cd: 12, max: SS.SPELLS[id].cd })), march: 0, statue: null, towerCd: 0, tower: (c.tower || 0) + (up.tower || 0), inside: 0,
         stats: { mined: 0, made: 0, lost: 0, kills: 0 }, smudge: c.smudges || 0, smudgeT: 30,
       };
-      if (!S.none) { const max = Math.round(2200 * (c.statue || 1) * (1 + .25 * (up.stone || 0))); S.statue = { x: i ? this.w - 190 : 190, z: .42, hp: max, max, statue: true, side: i, shield: 0, called: false, hit: 0 }; S.march = S.statue.x + dir * 480; }
+      if (!S.none) { const max = Math.round(2200 * (c.statue || 1) * (1 + .25 * (up.stone || 0))); S.statue = { x: i ? this.w - 190 : 190, z: .42, hp: max, max, statue: true, side: i, shield: 0, called: false, hit: 0 }; S.march = this.line(S); }
       if (c.brain) S.brain = new Brain(c.brain);
       return S;
     }
+
+    /** Where defenders stand: in front of the gold, wherever the gold is. */
+    line(S) { return this.o.gold === 'center' ? this.w / 2 - S.dir * 60 : S.statue.x + S.dir * 480; }
 
     layGold(kind) {
       const add = (x, z, side) => this.nodes.push({ x, z, side, by: [0, 0], hit: 0, id: this.nodes.length });
@@ -64,7 +67,7 @@
       hp = Math.round(hp * m * S.mod.hp); dmg *= (type === 'patch' ? Math.sqrt(m) : m) * S.mod.dmg;
       const u = {
         id: this.ids++, type, U, side, dir: S.dir, x: clamp(x, 30, this.w - 30), z: clamp(z, .02, .98), h: 0, vx: 0, hp, max: hp, dmg, every, range, speed, big: U.big || 1, line: U.line,
-        cd: this.rnd() * .5, sp: U.cd ? U.cd * (.3 + .5 * this.rnd()) : 0, act: null, tgt: null, think: this.rnd() * .25, stun: 0, slow: 0, burn: 0, burnD: 0, poison: 0, rage: 0, hit: 0, moving: 0, walk: this.rnd() * 6,
+        cd: this.rnd() * .5, full: 1, sp: U.cd ? U.cd * (.3 + .5 * this.rnd()) : 0, act: null, tgt: null, think: this.rnd() * .25, stun: 0, slow: 0, burn: 0, burnD: 0, poison: 0, rage: 0, hit: 0, moving: 0, walk: this.rnd() * 6,
         ink: U.free ? 'plain' : S.inks[type] || 'plain', hits: 0, inside: false, bag: 0, cap: 50 * (1 + .25 * (up.bag || 0)), node: null, slot: 0, job: 'seek', scare: 0, off: 0, sz: z, noSpear: 0, ttl: o.ttl || 0, auto: !!(o.auto || S.none || (U.undead && side === 0)), crumbs: 3, tier: clamp(S.tier, 0, 3), up: 0,
       };
       if (type === 'slicer') u.up = up.cap || S.tier; if (type === 'shield') u.up = up.plate || S.tier;
@@ -87,7 +90,7 @@
       S.gold -= paid; (S.queue[type] ||= []).push({ t: 0, T, paid }); return '';
     }
     cancel(i, type) { const S = this.side[i], q = S.queue[type]; if (!q?.length) return false; S.gold += q.pop().paid; return true; }
-    order(i, cmd) { const S = this.side[i]; if (S.cmd === cmd) return; if (cmd === 'attack') S.march = this.front(S); S.cmd = cmd; if (cmd !== 'home') for (const u of this.units) if (u.side === i) u.inside = false; }
+    order(i, cmd) { const S = this.side[i]; if (S.cmd === cmd) return; if (cmd === 'attack') { S.march = this.front(S); this.emit('march', { side: i }); } S.cmd = cmd; if (cmd !== 'home') for (const u of this.units) if (u.side === i) u.inside = false; }
     front(S) { const f = this.fighters(S); if (!f.length) return S.statue.x + S.dir * 440; f.sort((a, b) => S.dir * (b.x - a.x)); return f[f.length >> 2].x + S.dir * 10; }
     fighters(S) { return this.units.filter(u => u.side === S.i && u.type !== 'digger' && !u.auto && u.id !== this.ctl.id); }
     foes(S) { return this.side[1 - S.i]; }
@@ -96,7 +99,7 @@
     formUp(S) {
       const rows = [[], [], [], []]; for (const u of this.units) if (u.side === S.i && u.type !== 'digger' && !u.auto) rows[Math.min(3, u.line)].push(u);
       let off = 0;
-      for (const r of rows) { if (!r.length) continue; const cols = Math.ceil(r.length / 5); r.forEach((u, i) => { const c = i / 5 | 0, n = Math.min(5, r.length - c * 5); u.off = off + c * 38; u.sz = .06 + .86 * ((i % 5) + .5) / n; }); off += cols * 38 + 16; }
+      for (const r of rows) { if (!r.length) continue; r.sort((a, b) => a.id - b.id); const cols = Math.ceil(r.length / 5); r.forEach((u, i) => { const c = i / 5 | 0, n = Math.min(5, r.length - c * 5); u.off = off + c * 38; u.sz = .06 + .86 * ((i % 5) + .5) / n; }); off += cols * 38 + 16; }
     }
 
     // ---------- one tick ----------
@@ -126,10 +129,11 @@
       // army advance
       const f = this.fighters(S).filter(u => !u.inside);
       if (S.cmd === 'attack' && f.length) {
-        let sp = 72, lag = 0, busy = 0; for (const u of f) { sp = Math.min(sp, u.speed); lag += clamp(S.dir * (S.march - u.x) - u.off, -60, 300); if (u.tgt && u.tgt.hp > 0) busy++; }
-        if (lag / f.length < 70) S.march += S.dir * sp * dt * (busy > f.length * .3 ? .15 : 1);
+        // the line waits for stragglers, but a few new hires on their way cannot hold everyone up
+        let sp = 72, lag = 0, busy = 0, n = 0; for (const u of f) { const late = S.dir * (S.march - u.x) - u.off; if (late > 700) continue; n++; lag += clamp(late, -60, 140); sp = Math.min(sp, u.speed); if (u.tgt && u.tgt.hp > 0) busy++; }
+        if (!n) S.march = this.front(S); else if (lag / n < 70) S.march += S.dir * sp * dt * (busy > n * .3 ? .15 : 1);
         const E = this.foes(S).statue, lim = E ? E.x - S.dir * 60 : this.w - 200; if (S.dir * (S.march - lim) > 0) S.march = lim;
-      } else S.march = st.x + S.dir * 480;
+      } else S.march = this.line(S);
       if (S.cmd === 'attack' && !f.length) S.march = st.x + S.dir * 440;
       // archers on the tower
       let pop = 0; for (const u of this.units) if (u.side === S.i && u.inside) pop += u.U.pop;
@@ -186,7 +190,7 @@
         dmg: () => { m.dmg *= 1.12; boost('dmg', 1.12); }, hp: () => { m.hp *= 1.14; boost('hp', 1.14); }, income: () => { S.passive += 2; }, cheap: () => { m.cost *= .9; }, tower: () => { S.tower++; },
         stone: () => { st.max = Math.round(st.max * 1.15); st.hp = Math.min(st.max, st.hp + st.max * .6); st.called = st.hp < st.max / 2; }, pop: () => { S.popMax += 8; }, haste: () => { m.train *= .75; }, spells: () => { m.spell *= .8; },
         heads: () => { m.head += .16; }, thorns: () => { m.thorns += .15; }, squad: () => { bring('slicer', 3); bring('archer', 1); }, guard: () => bring('shield', 2), lump: () => bring('lump', 1),
-        wall: () => { this.walls = this.walls.filter(w => w.hp > 0); this.walls.push({ x: st.x + 560, hp: 1600, max: 1600, wall: true, z: .5, hit: 0 }); },
+        wall: () => { this.walls = this.walls.filter(w => w.hp > 0); this.walls.push({ x: st.x + 560, hp: 2400, max: 2400, wall: true, side: 0, z: .5, hit: 0 }); },
       })[id]();
     }
 
@@ -195,6 +199,7 @@
       if (u.hp <= 0) return;
       const S = this.side[u.side], me = u.id === this.ctl.id && !this.over; u.vx = 0; u.moving = Math.max(0, u.moving - dt * 6); u.hit = Math.max(0, u.hit - dt * 5);
       if (u.ttl && (u.ttl -= dt) <= 0) { u.hp = 0; u.fade = true; return; }
+      if (u.h > 0 && u.act?.k !== 'leap') u.h = Math.max(0, u.h - 420 * dt); // knocked out of a leap
       if (u.rage > 0) u.rage -= dt; if (u.slow > 0) u.slow -= dt; if (u.noSpear > 0) u.noSpear -= dt;
       const pace = (u.rage > 0 ? 1.6 : 1) * (u.slow > 0 ? .6 : 1) * (this.chill && u.side === 1 ? .4 : 1);
       if (u.burn > 0) { u.burn -= dt; if ((u.tickB = (u.tickB || 0) + dt) > .5) { u.tickB = 0; this.bleed(u, u.burnD / 2, 'burn'); } }
@@ -224,39 +229,40 @@
     girth(t) { return t.statue ? 44 : t.wall ? 16 : 9 * (t.big || 1); }
     /** How far out of reach a target is; zero or less means it can be hit. */
     gap(u, t) { const dz = t.statue || t.wall ? 0 : Math.abs(t.z - u.z), far = u.range > 100; if (!far && dz > .2 * Math.max(1, (t.big || 1) * .8)) return Math.max(5, Math.abs(t.x - u.x) - u.range); return Math.abs(t.x - u.x) - u.range - this.girth(t); }
-    walled(a, b) { for (const w of this.walls) if (w.hp > 0 && (a - w.x) * (b - w.x) < 0) return w; return null; }
+    /** Is there a wall between a and b that this side cannot pass? */
+    walled(a, b, side) { for (const w of this.walls) if (w.hp > 0 && w.side !== side && (a - w.x) * (b - w.x) < 0) return w; return null; }
 
     pick(u, S) {
-      const E = this.foes(S), melee = u.range < 100, atk = S.cmd === 'attack' || u.auto, see = u.auto ? 330 : melee ? (atk ? 260 : 380) : u.range + 110; let best = null, bd = 1e9;
+      const E = this.foes(S), melee = u.range < 100, atk = S.cmd === 'attack' || u.auto, [near, far] = this.o.gold === 'center' ? [380, 350] : [460, 480], see = u.auto ? 330 : melee ? (atk ? 260 : near) : u.range + 110; let best = null, bd = 1e9;
       if (u.type === 'patch') return null;
       for (const e of this.units) {
         if (e.side === u.side || e.inside || e.hp <= 0) continue;
         const dx = Math.abs(e.x - u.x); if (dx > see + 40) continue;
-        if (!atk && melee && S.statue && S.dir * (e.x - S.march) > (e.range > 100 ? 350 : 210)) continue; // defenders only chase shooters far
-        if (melee && this.walled(u.x, e.x)) continue;
+        if (!atk && melee && S.statue && S.dir * (e.x - S.march) > (e.range > 100 ? far : 210)) continue; // defenders only chase shooters far
+        if (melee && this.walled(u.x, e.x, u.side)) continue;
         let d = dx + Math.abs(e.z - u.z) * ZW * .9; if (u.type === 'runner') d *= e.line >= 2 && e.line < 9 ? .35 : 1; else if (e.type === 'digger') d *= 1.2;
         if (e === u.tgt) d *= .8; if (d < bd) { bd = d; best = e; }
       }
       if (best && bd < see + 60) return best;
-      if (E.statue && E.statue.hp > 0 && atk) { const d = Math.abs(E.statue.x - u.x); if (d < (melee ? 330 : u.range + 20) && !(melee && this.walled(u.x, E.statue.x))) return E.statue; }
+      if (E.statue && E.statue.hp > 0 && atk) { const d = Math.abs(E.statue.x - u.x); if (d < (melee ? 330 : u.range + 20) && !(melee && this.walled(u.x, E.statue.x, u.side))) return E.statue; }
       if (u.auto && E.statue && Math.abs(E.statue.x - u.x) < 120) return E.statue;
-      for (const w of this.walls) if (atk && w.hp > 0 && S.dir * (w.x - u.x) > 0 && Math.abs(w.x - u.x) < (melee ? 130 : 0)) return w;
+      for (const w of this.walls) if (atk && w.hp > 0 && w.side !== u.side && S.dir * (w.x - u.x) > 0 && Math.abs(w.x - u.x) < (melee ? 130 : 0)) return w;
       return null;
     }
 
-    /** Walk towards a point. Returns true on arrival. Walls stop everyone. */
+    /** Walk towards a point. Returns true on arrival. Walls stop everyone but their owners. */
     go(u, tx, tz, dt, pace, mul = 1) {
       const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz * ZW); u.wall = null;
       if (d < 5) return true;
       const v = Math.min(u.speed * pace * mul, d / dt); let nx = u.x + dx / d * v * dt;
-      for (const w of this.walls) if (w.hp > 0) { if (u.x <= w.x - 16 && nx > w.x - 16) { nx = w.x - 16; u.wall = w; } else if (u.x >= w.x + 16 && nx < w.x + 16) { nx = w.x + 16; u.wall = w; } }
+      for (const w of this.walls) if (w.hp > 0 && w.side !== u.side) { if (u.x <= w.x - 16 && nx > w.x - 16) { nx = w.x - 16; u.wall = w; } else if (u.x >= w.x + 16 && nx < w.x + 16) { nx = w.x + 16; u.wall = w; } }
       u.vx = (nx - u.x) / dt; u.x = clamp(nx, 20, this.w - 20); u.z = clamp(u.z + dz / d * v * dt, .02, .98);
       if (Math.abs(dx) > 3) u.dir = sgn(dx); u.moving = 1; u.walk += Math.hypot(u.vx, dz / d * v * ZW * .3) * dt; return false;
     }
 
     goHome(u, S, dt, pace) {
       u.tgt = null; if (u.inside) { u.hp = Math.min(u.max, u.hp + u.max * .07 * dt); u.poison = u.burn = 0; return; }
-      if (u.big > 1.4) { if ((u.think -= dt) <= 0) { u.think = .25; u.keep = this.pick(u, S); } const t = u.keep; if (t && t.hp > 0 && Math.abs(t.x - S.statue.x) < 330) { if (this.gap(u, t) <= 0) { u.dir = sgn(t.x - u.x); if (u.cd <= 0) this.start(u, 'hit', t); } else this.go(u, t.x, t.z, dt, pace); return; } if (this.go(u, S.statue.x + S.dir * 70, u.sz, dt, pace)) u.dir = S.dir; return; }
+      if (u.big > 1.4) { if ((u.think -= dt) <= 0) { u.think = .25; u.keep = this.pick(u, S); } const t = u.keep; if (t && t.hp > 0 && Math.abs(t.x - S.statue.x) < 330) { if (this.gap(u, t) <= 0) { u.dir = sgn(t.x - u.x); if (u.cd <= 0) this.start(u, 'hit', t); } else this.go(u, t.x, t.z, dt, pace); return; } if (this.go(u, S.statue.x + S.dir * 70, u.sz, dt, pace)) { u.dir = S.dir; u.hp = Math.min(u.max, u.hp + u.max * .05 * dt); u.poison = u.burn = 0; } return; }
       if (this.go(u, S.statue.x - S.dir * 130, .3 + .3 * u.sz, dt, pace, 1.2)) { u.inside = true; u.dir = S.dir; }
     }
 
@@ -272,7 +278,7 @@
       const side = u.slot ? 24 : -24; if (!this.go(u, n.x + side, n.z + .03, dt, pace)) return;
       u.dir = -sgn(side); if (u.cd <= 0) this.start(u, 'dig', n);
     }
-    claim(u, S) { let bd = 1e9; for (const n of this.nodes) for (const k of [0, 1]) { if (n.by[k]) continue; if (this.walled(S.statue.x, n.x)) continue; const d = Math.abs(n.x - S.statue.x) + (n.side === S.i ? 0 : 500) + k * 3; if (d < bd && (n.side === S.i || this.o.gold === 'center')) { bd = d; u.node = n; u.slot = k; } } if (u.node) u.node.by[u.slot] = u.id; }
+    claim(u, S) { let bd = 1e9; for (const n of this.nodes) for (const k of [0, 1]) { if (n.by[k]) continue; if (this.walled(S.statue.x, n.x, S.i)) continue; const d = Math.abs(n.x - S.statue.x) + (n.side === S.i ? 0 : 500) + k * 3; if (d < bd && (n.side === S.i || this.o.gold === 'center')) { bd = d; u.node = n; u.slot = k; } } if (u.node) u.node.by[u.slot] = u.id; }
     bank(u, S) { const g = Math.round(u.bag * S.mine); S.gold += g; S.stats.mined += g; u.bag = 0; this.emit('gold', { x: u.x, z: u.z, n: g, side: S.i }); }
 
     nurse(u, S, dt, pace) {
@@ -286,7 +292,7 @@
       if (u.sp > 0 || !u.U.special && !u.U.boss) return false;
       const near = (r, front) => { let n = 0; for (const e of this.units) if (e.side !== u.side && e.hp > 0 && !e.inside && Math.abs(e.x - u.x) < r && (!front || (e.x - u.x) * u.dir > 0)) n++; return n; };
       switch (u.type) {
-        case 'slicer': { const t = u.tgt; if (!t || t.statue || t.wall) return false; const d = Math.abs(t.x - u.x); if (d < 75 || d > 165 || this.walled(u.x, t.x)) return false; u.dir = sgn(t.x - u.x); u.z += clamp(t.z - u.z, -.25, .25); this.start(u, 'leap', t); return true; }
+        case 'slicer': { const t = u.tgt; if (!t || t.statue || t.wall) return false; const d = Math.abs(t.x - u.x); if (d < 75 || d > 165 || this.walled(u.x, t.x, u.side)) return false; u.dir = sgn(t.x - u.x); u.z += clamp(t.z - u.z, -.25, .25); this.start(u, 'leap', t); return true; }
         case 'archer': if (!u.tgt || u.tgt.statue || near(u.range) < 3) return false; this.start(u, 'volley', u.tgt); return true;
         case 'shield': case 'knight': if (!u.tgt || u.tgt.statue || u.tgt.wall || Math.abs(u.tgt.x - u.x) < 110 || !(u.tgt.big > 1.4 || u.type === 'knight' || u.tgt.line >= 2 && u.tgt.line < 9)) return false; u.dir = sgn(u.tgt.x - u.x); this.start(u, 'throw', u.tgt); return true;
         case 'patch': { let n = 0; for (const a of this.units) if (a.side === u.side && a.hp < a.max * .65 && Math.abs(a.x - u.x) < 260 && !a.inside) n++; if (n < 3) return false; this.start(u, 'bigheal'); return true; }
@@ -301,7 +307,7 @@
     steer(u, dt, pace) {
       const c = this.ctl, m = Math.hypot(c.mx, c.mz);
       if (c.sp) { c.sp = false; if (u.sp <= 0 && u.U.special) { const k = { slicer: 'leap', archer: 'volley', shield: 'throw', knight: 'throw', patch: 'bigheal', hexer: 'summon', lump: 'stomp' }[u.type]; if (k && !(k === 'throw' && u.noSpear > 0)) { this.start(u, k, k === 'volley' || k === 'throw' ? this.ahead(u, u.type === 'archer' ? u.range : 420) : null); return; } } else if (u.U.special) this.emit('nope', { why: 'wait' }); }
-      if (c.fire && u.type === 'archer') { if (u.cd <= .15) { const f = c.fire; c.fire = null; this.start(u, 'aim', null, f); return; } }
+      if (c.fire && u.type === 'archer') { if (u.cd <= .15) { const f = c.fire; c.fire = null; u.dir = c.aim < 0 ? -1 : 1; this.start(u, 'aim', null, f); return; } } // even if he is walking the other way
       if (c.atk && u.cd <= 0) {
         if (u.type === 'digger') { const n = this.nodes.find(n => Math.abs(n.x - u.x) < 46 && Math.abs(n.z - u.z) < .3); if (n) { u.dir = sgn(n.x - u.x); this.start(u, 'dig', n); return; } }
         if (u.type === 'patch') { let p = null, w = .999; for (const a of this.units) if (a.side === u.side && a !== u && a.hp > 0 && Math.abs(a.x - u.x) < u.range + 40) { const r = a.hp / a.max; if (r < w) { w = r; p = a; } } if (p) { u.dir = sgn(p.x - u.x) || u.dir; this.start(u, 'heal', p); } else c.atk = false; return; }
@@ -316,15 +322,15 @@
       let b = null, bd = 1e9; const E = this.side[1 - u.side].statue;
       for (const e of this.units) { if (e.side === u.side || e.inside || e.hp <= 0) continue; const dx = (e.x - u.x) * u.dir; if (dx < -18 || dx > r) continue; const d = Math.abs(dx) + Math.abs(e.z - u.z) * ZW * 1.2; if (d < bd) { bd = d; b = e; } }
       if (b) return b; if (E && E.hp > 0 && Math.abs(E.x - u.x) < r + 44) return E;
-      return this.walls.find(w => w.hp > 0 && Math.abs(w.x - u.x) < Math.min(r, 90)) || null;
+      return this.walls.find(w => w.hp > 0 && w.side !== u.side && Math.abs(w.x - u.x) < Math.min(r, 90)) || null;
     }
 
     // ---------- actions ----------
     start(u, k, tgt = null, o = null) {
       const every = u.every * (u.id === this.ctl.id ? .82 : 1);
       const [dur, at] = { hit: u.type === 'archer' ? [.75, .5] : u.type === 'hexer' ? [.95, .5] : u.type === 'spitter' ? [.8, .45] : u.big > 1.4 ? [1.15, .55] : [Math.min(.52, every * .75), Math.min(.22, every * .3)], dig: [Math.min(.6, every * .8), .3], heal: [.7, .3], aim: [.34, .08], leap: [.52, .5], volley: [.9, .55], throw: [.55, .28], bigheal: [.9, .45], summon: [.9, .5], stomp: [1.1, .55] }[k];
-      u.act = { k, t: 0, dur, at, tgt, done: false, o }; u.cd = k === 'aim' ? .55 : k === 'dig' || k === 'hit' || k === 'heal' ? every : .5; if (!['hit', 'dig', 'heal', 'aim'].includes(k)) u.sp = u.type === 'eraser' ? 9 : u.U.cd * (u.id === this.ctl.id ? 1 : 1.7);
-      if (k === 'leap') { u.act.x0 = u.x; u.act.x1 = clamp(u.x + u.dir * (tgt ? Math.abs(tgt.x - u.x) - 24 : 170), 30, this.w - 30); const w = this.walled(u.x, u.act.x1); if (w) u.act.x1 = w.x - u.dir * 18; this.emit('leap', { x: u.x, z: u.z }); }
+      u.act = { k, t: 0, dur, at, tgt, done: false, o }; u.cd = k === 'aim' ? .95 : k === 'dig' || k === 'hit' || k === 'heal' ? every : .5; u.full = u.cd; if (!['hit', 'dig', 'heal', 'aim'].includes(k)) u.sp = u.type === 'eraser' ? 9 : u.U.cd * (u.id === this.ctl.id ? 1 : 1.7);
+      if (k === 'leap') { u.act.x0 = u.x; u.act.x1 = clamp(u.x + u.dir * (tgt ? Math.abs(tgt.x - u.x) - 24 : 170), 30, this.w - 30); const w = this.walled(u.x, u.act.x1, u.side); if (w) u.act.x1 = w.x - u.dir * 18; this.emit('leap', { x: u.x, z: u.z }); }
       this.emit('swing', { id: u.id, type: u.type, act: k, x: u.x, z: u.z });
     }
     acting(u, dt, pace, me) {
@@ -355,12 +361,12 @@
         let b = t && !t.wall ? t : null, bn = -1; if (b && !b.statue) for (const e of this.units) if (e.side !== u.side && e.hp > 0 && !e.inside && Math.abs(e.x - u.x) < u.range + 20 && (e.x - u.x) * u.dir > -20) { let n = e === t ? .5 : 0; for (const f of this.units) if (f.side === e.side && f.hp > 0 && !f.inside && Math.hypot(f.x - e.x, (f.z - e.z) * ZW) < u.U.blast) n++; if (n > bn) { bn = n; b = e; } }
         const x = b ? b.x : u.x + u.dir * 200, z = b ? b.z : u.z, r = u.U.blast * (1 + .1 * (S.up.hat || 0)); this.emit('blast', { x, z, r });
         for (const e of this.enemiesOf(u)) if (Math.hypot(e.x - x, (e.z - z) * ZW) < r + 6) this.hurt(e, u.dmg * x2, u, { stun: u.U.stun, magic: true });
-        const E = this.side[1 - u.side].statue; if (E && E.hp > 0 && Math.abs(E.x - x) < r + 30) this.crack(E, u.dmg * x2 * .5, u); for (const w of this.walls) if (w.hp > 0 && Math.abs(w.x - x) < r) this.crack(w, u.dmg * x2, u); return;
+        const E = this.side[1 - u.side].statue; if (E && E.hp > 0 && Math.abs(E.x - x) < r + 30) this.crack(E, u.dmg * x2 * .5, u); for (const w of this.walls) if (w.hp > 0 && w.side !== u.side && Math.abs(w.x - x) < r) this.crack(w, u.dmg * x2, u); return;
       }
       const list = u.U.cleave ? this.reach(u, u.U.cleave) : t && t.hp > 0 && !t.statue && !t.wall && this.gap(u, t) < 26 ? [t] : this.reach(u, 1);
       const bash = u.type === 'shield' && u.noSpear > 0, big = u.big > 1.4;
       for (const e of list) this.hurt(e, u.dmg * x2 * (bash ? .7 : 1), u, { stun: bash ? .5 : big ? .35 : 0, kx: big ? u.dir * 130 : u.dir * 18 });
-      if (!list.length || u.U.cleave) { const E = this.side[1 - u.side].statue, w = this.walls.find(w => w.hp > 0 && Math.abs(w.x - u.x) < u.range + 24); if (E && E.hp > 0 && Math.abs(E.x - u.x) < u.range + 56) this.crack(E, u.dmg * x2, u); else if (w && (!list.length || t === w)) this.crack(w, u.dmg * x2, u); }
+      if (!list.length || u.U.cleave) { const E = this.side[1 - u.side].statue, w = this.walls.find(w => w.hp > 0 && w.side !== u.side && Math.abs(w.x - u.x) < u.range + 24); if (E && E.hp > 0 && Math.abs(E.x - u.x) < u.range + 56) this.crack(E, u.dmg * x2, u); else if (w && (!list.length || t === w)) this.crack(w, u.dmg * x2, u); }
       if (big) this.emit('thud', { x: u.x + u.dir * u.range * .8, z: u.z, n: u.type === 'eraser' ? 3 : 1 });
       if (u.type === 'eraser') this.emit('wipe', { x: u.x, z: u.z, dir: u.dir });
     }
@@ -422,7 +428,7 @@
       for (const p of this.shots) {
         const x0 = p.x; p.x += p.vx * dt; p.z = clamp(p.z + p.vz * dt, 0, 1); p.vh -= (p.k === 'spear' ? .35 : 1) * G * dt; p.h += p.vh * dt; if (p.dead) continue;
         const src = p.src && this.units.find(u => u.id === p.src) || (p.src ? { id: p.src, x: p.x - sgn(p.vx) * 60, side: p.side, ink: p.ink, hits: 1, hp: 0 } : { id: 0, x: p.x - sgn(p.vx) * 60, side: p.side, hp: 0 });
-        for (const w of this.walls) if (w.hp > 0 && p.h < 84 && (x0 - w.x) * (p.x - w.x) <= 0) { this.crack(w, p.dmg, src, true); p.dead = true; }
+        for (const w of this.walls) if (w.hp > 0 && w.side !== p.side && p.h < 84 && (x0 - w.x) * (p.x - w.x) <= 0) { this.crack(w, p.dmg, src, true); p.dead = true; }
         if (p.dead) continue;
         const E = this.side[1 - p.side].statue;
         for (const e of this.units) {
@@ -440,7 +446,7 @@
       if (this.shots.some(p => p.dead)) this.shots = this.shots.filter(p => !p.dead);
     }
 
-    shove(u, d) { if (u.id === this.ctl.id || u.U.boss) return; const x = clamp(u.x + d, 24, this.w - 24); if (!this.walls.some(w => w.hp > 0 && Math.abs(w.x - x) < 16)) u.x = x; }
+    shove(u, d) { if (u.id === this.ctl.id || u.U.boss) return; const x = clamp(u.x + d, 24, this.w - 24); if (!this.walls.some(w => w.hp > 0 && w.side !== u.side && Math.abs(w.x - x) < 16)) u.x = x; }
     /** Nobody stands inside anybody else, at least not for long. */
     separate() {
       const L = this.units; L.sort((a, b) => a.x - b.x);
@@ -480,13 +486,14 @@
     power(b, S, x, r = 1e9) { let p = 0; for (const u of b.units) if (u.side === S.i && u.type !== 'digger' && u.hp > 0 && Math.abs(u.x - x) < r) p += Math.sqrt(u.hp * (u.dmg / u.every) * (u.U.cleave || u.U.blast ? 2 : 1) * (u.range > 100 ? 2 : 1)); return p; }
     think(b, S) {
       const t = b.t, st = S.statue, E = b.foes(S), has = k => S.roster.includes(k), foesNear = b.units.filter(u => u.side !== S.i && u.type !== 'digger' && !u.inside && Math.abs(u.x - st.x) < 640);
-      const mine = this.power(b, S, 0), theirs = this.power(b, E, 0), threat = this.power(b, E, st.x, 700);
+      const mine = this.power(b, S, 0), theirs = this.power(b, E, 0), threat = this.power(b, E, st.x, 1000);
       // hiring
       const dig = b.count(S, 'digger'), want = S.cfg.noEco ? 0 : Math.min(this.eco, 2 + t / 13 + (threat > mine ? -1 : 0));
-      if (dig < want && dig < Math.max(2, b.nodes.length) && !(threat > mine * 1.4 && dig >= 3)) b.train(S.i, 'digger');
+      if (dig < want && dig < Math.max(2, b.nodes.length) && !(threat > mine * 1.2 && dig > 1)) b.train(S.i, 'digger'); // no new diggers while someone is at the door
       else {
         let best = null, need = -1e9; const tot = Object.values(this.mix).reduce((a, x) => a + x, 0); let army = 0; const n = {}; for (const k in this.mix) army += (n[k] = b.count(S, k)) * UNITS[k].cost;
         for (const k in this.mix) if (has(k)) { const d = this.mix[k] / tot - (army ? n[k] * UNITS[k].cost / army : 0) + (threat > mine && UNITS[k].cost < 300 ? .4 : 0); if (d > need) { need = d; best = k; } }
+        if (t < 45 && b.fighters(S).length < 2 && has('slicer') && !(S.queue.slicer?.length)) best = 'slicer'; // somebody has to mind the door
         if (best) { const c = b.cost(S, best); if (S.gold >= c) b.train(S.i, best); else if (threat > mine && has('slicer') && S.gold >= 120) b.train(S.i, 'slicer'); }
         if (S.gold > 900 && b.pop(S) < S.popMax - 8) for (const k in this.mix) if (has(k)) b.train(S.i, k);
       }
@@ -509,14 +516,14 @@
   SS.setup = (L, D, save, seed) => {
     const stat = D.stat, you = { ...L.you, roster: save.roster, up: save.up, inks: save.inks, spells: save.spells };
     if (L.you?.noDigger) you.roster = you.roster.filter(k => k !== 'digger');
-    const foe = L.foe && { ...L.foe, stat, income: (L.foe.income || 1) * D.income, roster: Object.keys(L.foe.brain.mix).concat(L.foe.noEco ? [] : 'digger'), brain: { ...L.foe.brain, first: L.foe.brain.first / (.75 + .25 * D.income) } };
+    const foe = L.foe && { ...L.foe, start: { ...L.foe.start, slicer: (L.foe.start?.slicer || 0) + (L.teach || L.gold === 'center' ? 0 : D.guard) }, tower: L.teach ? 0 : D.tower, stat, income: (L.foe.income || 1) * D.income, roster: Object.keys(L.foe.brain.mix).concat(L.foe.noEco ? [] : 'digger'), brain: { ...L.foe.brain, first: L.foe.brain.first / (.75 + .25 * D.income) } };
     const o = { seed, width: L.width, gold: L.gold, walls: L.walls, fast: L.fast, you, foe: foe || { none: true, stat: stat * (L.tough || 1) }, waves: L.waves, bossMul: stat, goal: L.survive ? { type: 'survive', t: L.survive } : L.boss ? { type: 'boss' } : { type: 'statue' } };
     return new Battle(o);
   };
   SS.duel = (R, rule, D, save, seed) => {
     const r = SS.RULES[rule], inc = r.income || 1, base = { gold: r.gold0 || 450, diggers: r.diggers ?? 3 };
     return new Battle({ seed, width: 2300, gold: r.gold, walls: r.walls, fast: r.fast, goal: { type: 'statue' }, you: { ...base, income: inc, roster: HIRE, up: save.up, inks: save.inks, spells: save.spells },
-      foe: { ...base, stat: D.stat, tier: R.tier, tower: R.tower, smudges: R.smudges, income: R.income * D.income * inc, roster: ['digger', ...Object.keys(R.brain.mix)], brain: { ...R.brain }, spells: D.id === 'pencil' ? [] : D.id === 'pen' ? ['rain'] : ['rain', 'heal', 'knight'] } });
+      foe: { ...base, stat: D.stat, tier: R.tier, tower: (R.tower || 0) + D.tower, smudges: R.smudges, income: R.income * D.income * inc, roster: ['digger', ...Object.keys(R.brain.mix)], brain: { ...R.brain }, spells: D.id === 'pencil' ? [] : D.id === 'pen' ? ['rain'] : ['rain', 'heal', 'knight'] } });
   };
   SS.endless = (save, seed) => new Battle({ seed, width: 1900, goal: { type: 'endless' }, foe: { none: true }, you: { gold: 550, diggers: 3, nodes: 3, roster: HIRE, up: save.up, inks: save.inks, spells: save.spells } });
 })();

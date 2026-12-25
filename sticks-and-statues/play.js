@@ -6,7 +6,7 @@
   const buzz = n => { try { navigator.vibrate?.(n); } catch { /* not allowed here */ } };
 
   class Play {
-    /** o: { app, battle, scene, title, sub, lesson, done(result) } */
+    /** o: { app, battle, scene, title, sub, lesson, settle(result), done() } settle is called the moment it is over, done when it is time to talk about it */
     constructor(o) {
       Object.assign(this, o); this.b = o.battle; this.view = o.app.view; this.S = this.b.side[0]; this.F = this.b.side[1];
       this.paused = false; this.speed = 1; this.acc = 0; this.real = 0; this.uiT = 0; this.free = false; this.peeks = []; this.keys = new Set(); this.touches = new Map(); this.aim = null; this.tap = 0; this.lift = 0; this.lostT = 0; this.chat = 9; this.off = new AbortController(); this.warn = 0; this.nights = 0;
@@ -70,17 +70,17 @@
     order(k) { if (this.b.over) return; this.b.order(0, k); this.app.sound.play(k === 'attack' ? 'horn' : 'click', false, true); this.free = false; this.peeks = []; this.refresh(); }
     cast(id) { this.spells.forEach(s => s.n.classList.remove('fresh')); const s = this.S.spells.find(s => s.id === id); if (this.b.cast(0, id)) { this.say(SPELLS[id].name, '', 1.1); this.refresh(); } else { this.app.sound.play('no', false, true); this.toast(s && s.cd > 0 ? `Ready in ${Math.ceil(s.cd)} seconds` : 'Nobody to hit yet'); } }
     faster() { this.speed = this.speed === 1 ? 2 : 1; this.q('speed').textContent = this.speed + 'x'; this.q('speed').classList.toggle('on', this.speed > 1); this.app.sound.play('click', false, true); }
-    pause() { if (this.b.over && !this.dawning || this.paused || this.closed) return; this.paused = true; this.relax(); this.app.sound.play('click', false, true); this.app.pauseMenu(this); }
+    pause() { if (this.b.over || this.paused || this.closed) return; this.paused = true; this.relax(); this.app.sound.play('click', false, true); this.app.pauseMenu(this); }
     resume() { this.paused = false; }
 
     // ---------- steering one stick ----------
     get me() { const id = this.b.ctl.id; return id ? this.b.units.find(u => u.id === id) : null; }
     take(u) {
-      if (!u || this.b.over) return; const c = this.b.ctl; Object.assign(c, { id: u.id, mx: 0, mz: 0, atk: false, sp: false, fire: null, block: false, aiming: false }); u.inside = false; u.auto = u.type === 'scribble' ? u.auto : false; this.free = false; this.peeks = []; this.aim = null; this.steered = true;
+      if (!u || this.b.over) return; const c = this.b.ctl; Object.assign(c, { id: u.id, mx: 0, mz: 0, atk: false, sp: false, fire: null, block: false, aiming: false }); u.inside = false; u.auto = u.type === 'scribble' ? u.auto : false; this.free = false; this.peeks = []; this.aim = null; this.app.changed = performance.now();
       const U = u.U, N = this.n, first = this.pad.hidden; this.pad.hidden = false; this.hud.classList.add('steering'); if (first) this.liftTo = this.padLift(); N.who.textContent = U.name; N.hit.firstChild.innerHTML = icon(HITICON[u.type] || 'attack'); N.hit.setAttribute('aria-label', { digger: 'Dig', patch: 'Heal' }[u.type] || 'Attack'); N.block.hidden = u.type !== 'shield'; N.sp.hidden = !U.special; N.sp.setAttribute('aria-label', U.special || ''); N.sp.lastChild.textContent = '';
       this.app.sound.play('pop', false, true); buzz(10); if (U.say) this.view.bubble(u.id, pickOne(U.say)); const seen = this.app.save.seen; if (!this.lesson2 && !seen['how_' + u.type] && HOWTO[u.type]) { seen['how_' + u.type] = 1; this.app.store(); this.toast(HOWTO[u.type], 5.5); } this.refresh();
     }
-    release(quiet) { const c = this.b.ctl; Object.assign(c, { id: 0, mx: 0, mz: 0, atk: false, sp: false, fire: null, block: false, aiming: false }); this.aim = null; this.pad.hidden = true; this.hud.classList.remove('steering'); this.liftTo = 0; if (!quiet) this.app.sound.play('click', false, true); }
+    release(quiet) { const c = this.b.ctl; Object.assign(c, { id: 0, mx: 0, mz: 0, atk: false, sp: false, fire: null, block: false, aiming: false }); this.aim = null; if (!this.pad.hidden) this.app.changed = performance.now(); this.pad.hidden = true; this.hud.classList.remove('steering'); this.liftTo = 0; if (!quiet) this.app.sound.play('click', false, true); }
     next() {
       const L = this.b.units.filter(u => u.side === 0 && u.hp > 0 && u.type !== 'smudge' && u.type !== 'scribble'), F = L.filter(u => u.type !== 'digger'), P = (F.length ? F : L).sort((a, b) => a.id - b.id); if (!P.length) return this.toast('Nobody to steer yet');
       const id = this.b.ctl.id; this.take(id ? P.find(u => u.id > id) || P[0] : P.reduce((a, u) => u.x > a.x ? u : a));
@@ -113,21 +113,24 @@
       const R = 46, pull = e => { const g = this.grip; let x = e.clientX - g.x, y = e.clientY - g.y; const d = Math.hypot(x, y); if (d > 8) g.moved = true; if (d > R) { x *= R / d; y *= R / d; } this.stick(x, y); const k = d < 9 ? 0 : 1 / R; c.mx = x * k; c.mz = y * k; };
       on(N.zone, 'pointerdown', e => { e.preventDefault(); if (this.grip) return; try { N.zone.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } const z = N.zone.getBoundingClientRect(), x = clamp(e.clientX, z.left + 58, Math.max(z.left + 58, z.right - 30)), y = clamp(e.clientY, z.top + 40, z.bottom - 58); this.grip = { id: e.pointerId, x, y, px: e.clientX, py: e.clientY, t: this.real }; N.base.style.left = x - z.left + 'px'; N.base.style.top = y - z.top + (z.top - this.pad.getBoundingClientRect().top) + 'px'; N.base.style.bottom = 'auto'; N.base.classList.add('on'); pull(e); });
       on(N.zone, 'pointermove', e => { if (this.grip?.id === e.pointerId) pull(e); });
-      for (const k of ['pointerup', 'pointercancel']) on(N.zone, k, e => { const g = this.grip; if (g?.id !== e.pointerId) return; this.grip = null; c.mx = c.mz = 0; this.stick(0, 0); N.base.classList.remove('on'); N.base.style.left = N.base.style.top = N.base.style.bottom = ''; if (!g.moved && k === 'pointerup' && this.real - g.t < .3) this.tapAt(g.px, g.py, true); });
+      for (const k of ['pointerup', 'pointercancel']) on(N.zone, k, e => { const g = this.grip; if (g?.id !== e.pointerId) return; this.grip = null; c.mx = c.mz = 0; this.stick(0, 0); N.base.classList.remove('on'); N.base.style.left = N.base.style.top = N.base.style.bottom = ''; if (!g.moved && k === 'pointerup' && this.real - g.t < .3) this.tapAt(g.px, g.py); });
       // right thumb
       const hold = (n, down, move, end) => { let id = null; on(n, 'pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { n.setPointerCapture(id); } catch { /* synthetic pointer */ } n.classList.add('down'); down(e); }); on(n, 'pointermove', e => { if (e.pointerId === id && move) move(e); }); for (const k of ['pointerup', 'pointercancel']) on(n, k, e => { if (e.pointerId !== id) return; id = null; n.classList.remove('down'); end?.(e); }); on(n, 'contextmenu', e => e.preventDefault()); };
       hold(N.hit, e => { this.pull = { x: e.clientX, y: e.clientY }; if (this.me?.type !== 'archer') { c.atk = true; this.tap = .28; } }, e => { if (this.me?.type !== 'archer') return; const dx = e.clientX - this.pull.x, dy = e.clientY - this.pull.y, d = Math.hypot(dx, dy); if (d < 14) { this.aim = null; c.aiming = false; } else this.point(-dx, -dy, d / 82); }, e => { if (this.me?.type === 'archer') { if (e.type === 'pointercancel') { this.aim = null; c.aiming = false; } else if (this.aim) this.shoot(); else { c.atk = true; this.tap = .3; } } else c.atk = false; });
       hold(N.sp, () => { c.sp = true; }); hold(N.block, () => { c.block = true; }, null, () => { c.block = false; });
       // keys
       on(window, 'keydown', e => {
-        if (e.metaKey || e.ctrlKey || e.altKey || this.paused || this.closed) return; const k = e.key.toLowerCase(), had = this.keys.has(k); this.keys.add(k); if (had) { if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault(); return; }
+        if (e.metaKey || e.ctrlKey || e.altKey || this.closed) return; const k = e.key.toLowerCase();
+        if (this.app.over.firstChild) { if (this.paused) { if (!e.repeat && (k === 'escape' || k === 'p')) this.app.carryOn(this); } else if (k === ' ') e.preventDefault(); return; } // cards have the keyboard now, but Space is still a sword
+        const had = this.keys.has(k); this.keys.add(k); if (had) { if (k === ' ' || k.startsWith('arrow') || k === 'tab') e.preventDefault(); return; }
         const n = +k; if (n >= 1 && n <= 7 && this.cards[HIRE[n - 1]]) this.train(HIRE[n - 1]); else if (k === 'q') this.order('home'); else if (k === 'w') this.order('defend'); else if (k === 'e') this.order('attack'); else if (k === 'tab') { e.preventDefault(); this.next(); }
         else if (k === ' ') { e.preventDefault(); if (this.me) { c.atk = true; this.tap = .2; } else this.next(); } else if (k === 'f' || k === 'shift') c.sp = !!this.me; else if (k === 'g') c.block = !!this.me; else if ('zxc'.includes(k) && this.spells['zxc'.indexOf(k)]) this.cast(this.spells['zxc'.indexOf(k)].s.id); else if (k === 'escape') this.me ? this.release() : this.pause(); else if (k === 'p') this.pause(); else if (k.startsWith('arrow')) e.preventDefault(); else return;
       });
       on(window, 'keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') c.atk = false; if (k === 'g') c.block = false; });
-      on(window, 'blur', () => this.relax()); on(document, 'visibilitychange', () => { if (document.hidden) this.pause(); }); on(window, 'resize', () => this.layout());
+      for (const k of ['pointerup', 'keydown']) on(window, k, () => { if (!this.paused && !this.closed) this.app.mark('play'); }); // from here on, Back pauses and Back again leaves
+      on(window, 'blur', () => this.relax()); on(document, 'visibilitychange', () => { if (document.hidden && !this.dawning) this.pause(); }); on(window, 'resize', () => this.layout());
     }
-    tapAt(x, y, steering) { if (this.b.over) return; const u = this.view.pick(x, y); if (u && u.id !== this.b.ctl.id) this.take(u); else if (!u && !steering && this.me && y < this.view.sy(0) - 60) this.release(); }
+    tapAt(x, y) { if (this.b.over) return; const u = this.view.pick(x, y); if (u && u.id !== this.b.ctl.id) this.take(u); }
     point(dx, dy, pow) { const c = this.b.ctl; c.aiming = true; c.aim = dx < 0 ? -1 : 1; this.aim = { ang: clamp(Math.atan2(-dy, Math.abs(dx)), -.45, 1.4), pow: clamp(pow, .45, 1.12) }; }
     mouseAim(e) { const u = this.me, v = this.view; if (!u) return; const dx = e.clientX - v.sx(u.x), dy = e.clientY - v.sy(u.z, 50); this.point(dx, dy, Math.hypot(dx, dy) / 260 + .25); }
     shoot() { const c = this.b.ctl; c.fire = this.aim; this.aim = null; c.aiming = false; buzz(8); }
@@ -147,19 +150,24 @@
       this.real += real; this.walkKeys(); if (this.tap > 0 && (this.tap -= real) <= 0 && !this.n.hit.classList.contains('down') && !this.keys.has(' ')) b.ctl.atk = false;
       let k = this.speed; if (b.over) { k = 1; if (b.goal.type !== 'survive' && b.over.t < .75) k = .4; } if (this.stop > 0) { this.stop -= real; k = 0; }
       this.acc += real * k; const evs = []; let n = 0; while (this.acc >= STEP && n++ < 14) { b.step(); this.acc -= STEP; if (b.ev.length) { evs.push(...b.ev); b.ev.length = 0; } if (b.dawn) break; } if (n >= 14) this.acc = 0;
-      const had = this.me; if (evs.length) this.news(evs); if (b.dawn && !this.dawning && !b.over) { this.dawning = true; this.relax(); this.app.dawn(this, b.night); } if (!had && !this.pad.hidden) { this.release(true); this.lostT = .8; }
+      const had = this.me; if (evs.length) this.news(evs); if (b.dawn && !this.dawning && !b.over) { this.dawning = true; this.relax(); this.refresh(); this.n.banner.classList.remove('go'); this.app.dawn(this, b.night); } if (!had && !this.pad.hidden) { this.release(true); this.lostT = .8; const L = this.app.tapped; if (L && performance.now() - L.t < 1500) L.t = performance.now(); } // buttons now slide back under a thumb that is still tapping
       this.camera(real); v.draw(real * Math.max(k, .0001), { aim: this.aim && this.me ? { ...this.aim, u: this.me } : null });
       if ((this.uiT += real) > .09) { this.refresh(this.uiT); this.uiT = 0; } else this.drawMap();
       if (this.lesson2) this.lessonStep(real); else if (this.spells.length && !this.app.save.seen.spells && this.spells[0].s.cd <= 0) { this.app.save.seen.spells = 1; this.app.store(); this.toast('Scribbles are ready. Tap one on the right.', 4.5); this.spells.forEach(s => s.n.classList.add('fresh')); } if ((this.chat -= real) < 0) { this.chat = 6 + Math.random() * 9; const L = b.units.filter(u => u.side === 0 && u.U.say && !u.inside && Math.abs(v.sx(u.x) - v.w / 2) < v.w * .42); if (L.length && !b.over) { const u = pickOne(L); v.bubble(u.id, pickOne(u.U.say)); } }
-      if (b.over && !this.ended && b.over.t > (b.goal.type === 'survive' ? 1.7 : 2.9)) { this.ended = true; this.done({ win: b.over.win === 0, stats: this.S.stats, t: b.t - b.over.t, night: b.night, hp: this.S.statue.hp / this.S.statue.max }); }
+      if (b.over && !this.ended && b.over.t > (b.goal.type === 'survive' ? 1.7 : 2.9)) { this.ended = true; this.done(); }
     }
-    /** Where to look when nothing is going on: the statue at first, later the gold and the line in front of it. */
-    restX() { const x = this.S.statue.x, wide = this.view.w / this.view.z; if (this.S.cmd === 'home') return x + 60; const army = this.b.units.some(u => u.side === 0 && u.type !== 'digger' && u.x > x + 330); return army ? x + 550 - wide / 2 : x + Math.min(330, wide * .36); }
+    /** Where to look when nobody is steered: the statue at first, later the gold and the line in front of it, and past the line when somebody comes. */
+    restX() {
+      const x = this.S.statue.x, line = this.b.line(this.S), wide = this.view.w / this.view.z; if (this.S.cmd === 'home') return x + 60;
+      if (!this.b.units.some(u => u.side === 0 && u.type !== 'digger' && u.x > line - 150)) return x + Math.min(330, wide * .36); return this.hot > 0 ? line + wide * (this.land ? .05 : .2) : line + 70 - wide / 2;
+    }
+    /** Which way a steered stick looks. Those who shoot look at whoever is closest, even while walking away. */
+    facing(u) { if (u.range < 100) return u.dir; if (this.b.ctl.aiming) return this.b.ctl.aim; let d = u.range + 260, s = u.dir; for (const e of this.b.units) if (e.side && e.type !== 'digger' && e.hp > 0 && !e.inside && Math.abs(e.x - u.x) < d) { d = Math.abs(e.x - u.x); s = e.x < u.x ? -1 : 1; } return s; }
     camera(dt) {
-      const b = this.b, v = this.view, u = this.me, over = b.over; let x, k = 3.2;
+      const b = this.b, v = this.view, u = this.me, over = b.over, far = !!u && u.range > 100 && !this.land, edge = b.line(this.S) + 620; let x, k = 3.2; this.hot = b.units.some(e => e.side && e.type !== 'digger' && e.hp > 0 && e.x < edge) ? 1.6 : (this.hot || 0) - dt;
       if (this.peeks.length) { const p = this.peeks[0]; x = p.x; k = 5; if ((p.t -= dt) <= 0) this.peeks.shift(); } else if (over) { x = over.win === 1 ? this.S.statue.x + 40 : b.boss ? b.boss.x : this.F.statue ? this.F.statue.x - 40 : this.restX(); k = 4.5; }
-      else if (u) { x = u.x + u.dir * v.w / v.z * .13; k = 5; } else if (this.free || this.lostT > 0) { this.lostT -= dt; x = null; } else if (this.S.cmd === 'attack') x = b.front(this.S) + v.w / v.z * .14; else x = this.restX();
-      if (x !== null) v.look(x, 1 - Math.exp(-k * dt)); const zoom = this.pinched || (u && !this.land ? 1.12 : 1); if (Math.abs(v.user - zoom) > .002) v.user += (zoom - v.user) * (1 - Math.exp(-5 * dt)); this.lift += (this.liftTo - this.lift) * (1 - Math.exp(-11 * dt)); if (Math.abs(this.lift - this.liftTo) < .4) this.lift = this.liftTo; v.lift = this.lift;
+      else if (u) { x = u.x + this.facing(u) * v.w / v.z * (far ? .36 : .13); k = 5; } else if (this.free || this.lostT > 0) { this.lostT -= dt; x = null; } else if (this.S.cmd === 'attack') x = b.front(this.S) + v.w / v.z * .14; else x = this.restX();
+      if (x !== null) v.look(x, 1 - Math.exp(-k * dt)); const zoom = this.pinched || (far ? clamp(v.w / v.base * .86 / (u.range + 50), .7, 1.12) : u && !this.land ? 1.12 : 1); if (Math.abs(v.user - zoom) > .002) v.user += (zoom - v.user) * (1 - Math.exp(-5 * dt)); this.lift += (this.liftTo - this.lift) * (1 - Math.exp(-11 * dt)); if (Math.abs(this.lift - this.liftTo) < .4) this.lift = this.liftTo; v.lift = this.lift;
     }
 
     news(evs) {
@@ -169,23 +177,24 @@
         case 'crack': if (e.statue && e.side === 0) this.warn = 3; break;
         case 'die': if (e.mine) { this.toast(`Your ${UNITS[e.type].name} is a puddle now`); buzz(60); } break;
         case 'wave': this.say(e.left ? `Wave ${b.o.waves.length - e.left}` : 'Last wave', '', 1.3); break;
+        case 'march': if (e.side && !b.over) { this.toast('Red is on the march'); s.play('drum', true, true); this.theirs.classList.remove('go'); void this.theirs.offsetWidth; this.theirs.classList.add('go'); } break;
         case 'rescue': this.say(e.side ? 'Red calls for backup' : 'Your statue calls for backup', '', 1.7); break;
         case 'topple': this.release(true); if (b.goal.type === 'boss' && e.side) { this.peek(e.x, 3.6); } break;
         case 'boss': this.say('The Eraser', 'It rubs people the wrong way.', 2.6); this.peek(e.x, 2.2); this.theirs.lastChild.textContent = 'Eraser'; if (!this.F.statue) this.strip.append(this.theirs); this.theirs.classList.add('pink'); break;
         case 'night': this.say(`Night ${e.n}`, e.n % 10 === 0 ? 'Something large is coming.' : '', 1.6); break;
         case 'nope': this.toast('Still catching breath'); s.play('no', false, true); break;
-        case 'end': this.release(true); this.hud.classList.add('over'); s.playing = false; setTimeout(() => s.play(e.win ? 'lose' : 'win', false, true), 900); buzz(e.win ? 200 : [40, 60, 120]); break;
+        case 'end': this.settle({ win: e.win === 0, stats: this.S.stats, t: b.t - b.over.t, night: b.night }); this.release(true); this.hud.classList.add('over'); s.playing = false; setTimeout(() => s.play(e.win ? 'lose' : 'win', false, true), 900); buzz(e.win ? 200 : [40, 60, 120]); break;
       }
     }
 
     refresh(dt = .1) {
       const b = this.b, S = this.S, u = this.me, s = this.app.sound; s.heat = Math.max(0, s.heat - dt * .12);
       this.set('gold', S.gold < 1e4 ? Math.floor(S.gold) : (S.gold / 1e3).toFixed(1) + 'k'); this.set('pop', `${b.pop(S)}/${S.popMax}`); this.set('clock', b.goal.type === 'survive' ? time(b.goal.t - b.t) : b.goal.type === 'endless' ? `Night ${b.night}` : time(b.t));
-      const hp = (n, o) => { const k = clamp(o.hp / o.max, 0, 1); n.firstChild.style.transform = `scaleX(${k})`; n.classList.toggle('low', k < .3); }; hp(this.mine, S.statue); if (b.boss) hp(this.theirs, b.boss); else if (this.F.statue) hp(this.theirs, this.F.statue);
+      const hp = (n, o) => { const k = clamp(o.hp / o.max, 0, 1); n.firstChild.style.transform = `scaleX(${k})`; n.classList.toggle('low', k < .3); }; hp(this.mine, S.statue); const foe = b.boss || b.units.find(q => q.U.boss) || this.F.statue; if (foe) hp(this.theirs, foe); else this.theirs.remove();
       for (const k in this.cards) { const n = this.cards[k], why = b.canTrain(0, k), q = S.queue[k] || [], c = b.cost(S, k); n.classList.toggle('off', !!why); n.classList.toggle('poor', why === 'gold'); const t = `${c}`; if (n.children[1].textContent !== t) { n.children[1].textContent = t; n.setAttribute('aria-label', `Hire ${UNITS[k].name}, ${c} gold`); } n.children[2].style.transform = `scaleY(${q.length ? clamp(q[0].t / q[0].T, 0, 1) : 0})`; const e = n.children[3]; if (e.hidden !== !q.length) e.hidden = !q.length; if (q.length && e.textContent !== `${q.length}`) e.textContent = q.length; }
       for (const k in this.orders) { const on = S.cmd === k; this.orders[k].classList.toggle('on', on); this.orders[k].setAttribute('aria-pressed', on); }
       for (const { s, n } of this.spells) { const w = s.cd > 0; n.classList.toggle('wait', w); n.style.setProperty('--k', w ? 1 - s.cd / s.max : 1); n.lastChild.textContent = w ? Math.ceil(s.cd) : ''; }
-      if (u) { this.n.life.style.transform = `scaleX(${clamp(u.hp / u.max, 0, 1)})`; const w = u.sp > 0 && u.U.special; this.n.sp.classList.toggle('wait', !!w); this.n.sp.style.setProperty('--k', w ? 1 - u.sp / u.U.cd : 1); this.n.sp.lastChild.textContent = w ? Math.ceil(u.sp) : ''; }
+      if (u) { this.n.life.style.transform = `scaleX(${clamp(u.hp / u.max, 0, 1)})`; const w = u.sp > 0 && u.U.special; this.n.sp.classList.toggle('wait', !!w); this.n.sp.style.setProperty('--k', w ? 1 - u.sp / u.U.cd : 1); this.n.sp.lastChild.textContent = w ? Math.ceil(u.sp) : ''; const slow = u.every > 1.4 && u.cd > .1; this.n.hit.classList.toggle('wait', slow); this.n.hit.style.setProperty('--k', slow ? 1 - u.cd / u.full : 1); }
       this.warn -= dt; const far = this.warn > 0 && !b.over && this.view.sx(S.statue.x) < -20; if (this.n.alarm.hidden === far) this.n.alarm.hidden = !far; const idle = !u && !b.over && b.units.some(q => q.side === 0 && q.type !== 'digger' && q.hp > 0); this.n.steer.hidden = !idle;
       this.drawMap();
     }
@@ -207,8 +216,8 @@
         { say: 'Tap a Slicer, or the round button, to steer it yourself.', sky: true, at: () => this.n.steer.hidden ? null : this.n.steer, ok: () => this.me, wait: () => b.units.some(u => u.side === 0 && u.type === 'slicer') },
         { say: 'Drag on the left to walk. The sword button swings.', sky: true, at: () => this.n.hit, ok: () => (this.walked ||= Math.hypot(b.ctl.mx, b.ctl.mz) > .3) && (this.swung ||= !!this.me?.act) || !this.me, min: 1.5 },
         { say: 'It hits twice as hard while you steer it. Let go whenever you like.', sky: true, at: () => this.q('free'), ok: () => !this.me, max: 9 },
-        { say: 'Three or four Slicers should do it. Then press Attack.', at: () => n('slicer') >= 4 ? this.orders.attack : this.cards.slicer, ok: () => S.cmd === 'attack' },
-        { say: 'Off they go. Knock that red statue over!', at: () => null, ok: () => false, max: 4.5 },
+        { say: 'Four Slicers will do for a start. Then press Attack, and keep hiring.', at: () => n('slicer') >= 4 ? this.orders.attack : this.cards.slicer, ok: () => S.cmd === 'attack', wait: () => !this.me },
+        { say: 'Off they go. Keep the Slicers coming until that statue falls!', at: () => null, ok: () => false, max: 5 },
       ];
       this.coach = el('div', { class: 'coach' }, el('p'), el('button', { type: 'button', onclick: () => this.endLesson() }, 'Skip')); this.hud.append(this.coach); this.lt = -1.6; this.li = 0; this.coach.hidden = true;
     }
